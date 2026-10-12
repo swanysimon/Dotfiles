@@ -26,34 +26,34 @@ between pyproject.toml, uv.lock, and the virtual environment.
 
 ## Core Commands
 
-| Task | Command | Example |
-| --- | --- | --- |
-| Add dependency | `uv add <package>` | `uv add requests` |
-| Add dev dependency | `uv add --dev <package>` | `uv add --dev pytest` |
-| Remove dependency | `uv remove <package>` | `uv remove requests` |
-| Install all dependencies | `uv sync` | `uv sync` |
-| Install with dev deps | `uv sync --dev` | `uv sync --dev` |
-| Run tool/script | `uv run <command>` | `uv run pytest` |
-| Run Python script | `uv run python <script>` | `uv run python app.py` |
+| Task                     | Command                  | Example                |
+| ------------------------ | ------------------------ | ---------------------- |
+| Add dependency           | `uv add <package>`       | `uv add requests`      |
+| Add dev dependency       | `uv add --dev <package>` | `uv add --dev pytest`  |
+| Remove dependency        | `uv remove <package>`    | `uv remove requests`   |
+| Install all dependencies | `uv sync`                | `uv sync`              |
+| Install with dev deps    | `uv sync --dev`          | `uv sync --dev`        |
+| Run tool/script          | `uv run <command>`       | `uv run pytest`        |
+| Run Python script        | `uv run python <script>` | `uv run python app.py` |
 
 ## Common Mistakes
 
-| Mistake | Why It's Wrong | Correct Approach |
-| --- | --- | --- |
-| Manually editing `pyproject.toml` dependencies array | Doesn't update `uv.lock`, creates sync issues | Use `uv add` or `uv remove` |
-| Using `pip install <package>` | Bypasses uv's lock file, installs outside uv's control | Use `uv add` for new deps, `uv sync` to install existing |
-| Using `uv pip install` | Wrong uv subcommand for managed projects | Use `uv add` for managed projects |
-| Running `python -m black` or `black` directly | May use wrong environment or version | Use `uv run black` |
-| Running `pytest` directly | May not see project dependencies | Use `uv run pytest` |
+| Mistake                                              | Why It's Wrong                                         | Correct Approach                                         |
+| ---------------------------------------------------- | ------------------------------------------------------ | -------------------------------------------------------- |
+| Manually editing `pyproject.toml` dependencies array | Doesn't update `uv.lock`, creates sync issues          | Use `uv add` or `uv remove`                              |
+| Using `pip install <package>`                        | Bypasses uv's lock file, installs outside uv's control | Use `uv add` for new deps, `uv sync` to install existing |
+| Using `uv pip install`                               | Wrong uv subcommand for managed projects               | Use `uv add` for managed projects                        |
+| Running `python -m black` or `black` directly        | May use wrong environment or version                   | Use `uv run black`                                       |
+| Running `pytest` directly                            | May not see project dependencies                       | Use `uv run pytest`                                      |
 
 ## Rationalizations to Avoid
 
-| Rationalization | Reality |
-| --- | --- |
-| "I know pyproject.toml format, I'll just add it" | Manual edits skip lock file updates and version resolution |
-| "pip is faster for quick installs" | `uv add` is actually faster than pip and maintains consistency |
-| "The tool is already installed, I can run it directly" | Direct execution may use wrong version or environment |
-| "uv pip is still uv, so it's fine" | `uv pip` is for non-project use cases; managed projects use `uv add` |
+| Rationalization                                        | Reality                                                              |
+| ------------------------------------------------------ | -------------------------------------------------------------------- |
+| "I know pyproject.toml format, I'll just add it"       | Manual edits skip lock file updates and version resolution           |
+| "pip is faster for quick installs"                     | `uv add` is actually faster than pip and maintains consistency       |
+| "The tool is already installed, I can run it directly" | Direct execution may use wrong version or environment                |
+| "uv pip is still uv, so it's fine"                     | `uv pip` is for non-project use cases; managed projects use `uv add` |
 
 ## Running Linters and Formatters
 

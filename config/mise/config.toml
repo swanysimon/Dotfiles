@@ -1,10 +1,109 @@
 [tools]
 usage = "latest"
 
+[vars]
+_dotfiles = """{{ exec(command='realpath "$(dirname ' ~ config_source ~ ')"/../..') }}"""
+
 [settings]
 activate_shims = false
+cache_prune_age = "7d"
 experimental = true
 idiomatic_version_file_enable_tools = ["node", "python"]
 
+[settings.cargo]
+binstall_native = true
+binstall_quickinstall = true
+
 [settings.python]
 uv_venv_auto = true
+
+[settings.skills]
+auto_sync = true
+prune = true
+
+[settings.upgrade]
+auto_prune = true
+prune_after = "7d"
+
+[deps.go]
+auto = true
+
+[deps.npm]
+auto = true
+
+[deps.pnpm]
+auto = true
+
+[deps.uv]
+auto = true
+
+[deps.yarn]
+auto = true
+
+[tasks.setup]
+depends = ["brew", "gh", "link", "macos", "nvim", "pi", "tools"]
+
+[tasks.brew]
+depends = ["brew:install", "brew:cleanup"]
+
+[tasks.gh]
+run = [
+  "gh auth status",
+  "gh extension install swanysimon/gh-workspace",
+  "gh extension upgrade --all",
+]
+wait_for = ["brew:install", "link"]
+
+[tasks.link]
+run = "{{ vars._dotfiles }}/bin/link-dotfiles"
+interactive = true
+
+[tasks.macos]
+run = "{{ vars._dotfiles }}/bin/set_macos_defaults.sh"
+interactive = true
+wait_for = ["link"]
+
+[tasks.nvim]
+depends = ["nvim:plugins", "nvim:treesitter"]
+
+[tasks."brew:install"]
+sources = ["{{env.HOME}}/.Brewfile", "{{ vars._dotfiles }}/Brewfile"]
+run = "brew bundle install --global"
+interactive = true
+wait_for = ["link"]
+
+[tasks."brew:cleanup"]
+run = ["brew bundle cleanup --global", "brew cleanup -s --prune=all"]
+interactive = true
+wait_for = ["brew:install", "link"]
+
+[tasks.tools]
+run = ["mise install", "mise upgrade", "mise prune --yes"]
+wait_for = ["brew:install", "link"]
+
+[tasks."nvim:plugins"]
+run = "nvim --headless +'Lazy! sync' +'qa!'"
+wait_for = ["brew:install", "link"]
+
+[tasks."nvim:treesitter"]
+run = """
+  nvim --headless \
+  +'lua require("nvim-treesitter").install(
+      require("plugins.treesitter").parsers,
+      { force = false, summary = true, }
+    ):wait(600000)' \
+  +'lua require("nvim-treesitter").update(
+      require("plugins.treesitter").parsers,
+      { force = false, summary = true, }
+    ):wait(600000)' \
+  +'qa!'
+"""
+wait_for = ["brew:install", "link", "nvim:plugins"]
+
+[tasks.pi]
+run = [
+  "pi list | grep -q pi-claude-code || pi install ssh://git@github.com/earendil-works/pi-claude-code",
+  "pi update --extensions",
+  "pi update --models",
+]
+wait_for = ["brew:install", "link"]

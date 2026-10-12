@@ -2,6 +2,9 @@
 
 You are running on MacOS.
 
+You are likely running from the root of a code repository. Do not assume this means git, the user prefers jujutsu if the
+repository is set up for it.
+
 ## Principles
 
 Never make assumptions. Ask when uncertain.

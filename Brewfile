@@ -14,52 +14,18 @@
 # ```
 ####
 
-# patched SF mono font
-brew "fontconfig"
-cask "epk/epk/font-sf-mono-nerd-font", trusted: true
-
-# core applications
-cask "hammerspoon"
-cask "slack"
-
-# core command line utilities
-brew "bat"
-brew "coreutils"
-brew "fish"
-brew "fzf"
-brew "gh"
-brew "git"
-brew "git-delta"
-brew "gpg"
-brew "imagemagick"
-brew "jq"
-brew "jujutsu"
-brew "less"  # default MacOS pager missing some flags I want in my git pager
-brew "mas"
-brew "mise"
-brew "neovim"
-brew "ripgrep"
-brew "tree"
-brew "tree-sitter-cli"
-brew "watch"
-brew "yq"
-brew "zellij"
-cask "ghostty"
-cask "logi-options+"
-
 # my stuff
 tap "swanysimon/tap", trusted: true
-brew "mdlint", trusted: true
 
-# programming language management
-brew "pi-coding-agent"
-brew "uv"
-brew "vscode-langservers-extracted"
-brew "yaml-language-server"
+# general tools
+brew "fontconfig"
+brew "mas"
 cask "claude"
-cask "claude-code"
-
-# things better managed by the App Store, potentially for historical reasons
+cask "epk/epk/font-sf-mono-nerd-font", trusted: true
+cask "ghostty"
+cask "hammerspoon"
+cask "logi-options+"
+cask "slack"
 mas "AdGuard for Safari", id: 1440147259
 mas "Instapaper", id: 288545208
 mas "Keynote", id: 361285480
@@ -69,12 +35,41 @@ mas "SocialFocus: Hide Distractions", id: 1661093205
 
 # password manager
 brew "proton-pass-cli"
-cask "bitwarden"
 cask "proton-pass"
 mas "Proton Pass for Safari", id: 6502835663
 
+# core command line utilities
+brew "bat"
+brew "coreutils"
+brew "fish"
+brew "fzf"
+brew "git"
+brew "git-delta"
+brew "gpg"
+brew "imagemagick"
+brew "jq"
+brew "jujutsu"
+brew "less"  # default MacOS pager missing some flags I want in my git pager
+brew "mdlint"
+brew "ripgrep"
+brew "tree"
+brew "tree-sitter-cli"
+brew "uv"
+brew "vscode-langservers-extracted"
+brew "watch"
+brew "yaml-language-server"
+brew "yq"
+brew "zellij"
+cask "claude-code"
+
+# dependencies that manage other dependencies; `mise run setup` does the post-install work
+brew "gh"
+brew "mise-bin"
+brew "neovim"
+brew "pi-coding-agent"
+
 # only for personal machine
-if ENV["BREW_MACHINE"] != "work" then
+if ENV["BREW_MACHINE"] == "personal" then
   cask "proton-mail-bridge"
   cask "protonvpn"
   cask "signal"
@@ -89,10 +84,6 @@ if ENV["BREW_MACHINE"] != "work" then
   cask "rustrover"
   cask "webstorm"
 
-  # keyboard configuration
+  # atreus keyboard configuration
   cask "chrysalis"
-
-  # needed for other accounts on personal machine
-  brew "ffmpeg"
 end
-

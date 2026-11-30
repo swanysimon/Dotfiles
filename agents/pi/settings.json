@@ -1,11 +1,18 @@
 {
   "theme": "dark",
-  "defaultProvider": "tier",
-  "defaultModel": "sonnet",
-  "defaultThinkingLevel": "high",
+  "defaultProvider": "claude-code",
+  "defaultModel": "claude-code/claude-opus-5-5",
+  "defaultThinkingLevel": "medium",
   "enabledModels": [
+    "claude-code/claude-opus-5-5",
+    "claude-code/claude-sonnet-5-5",
+    "claude-code/claude-haiku-5-5",
     "tier/opus",
     "tier/sonnet",
     "tier/haiku"
+  ],
+  "packages": [
+    "ssh://git@github.com/earendil-works/pi-claude-code",
+    "ssh://git@github.com/tintinweb/pi-subagents"
   ]
 }

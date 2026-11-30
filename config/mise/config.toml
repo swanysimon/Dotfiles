@@ -1,89 +1,272 @@
+# AIDEV: 2026.11.16 added [bootstrap.macos] and [bootstrap.settings.macos.expect]; always keep this update to the newest feature in use
+min_version = "2026.11.16"
+
 [tools]
 usage = "latest"
 
+# runtimes
+node = "lts"
+"npm:corepack" = "latest"
+
+# general utilities
+bat = "latest"
+delta = "latest"
+fzf = "latest"
+gh = "latest"
+"github:protonpass/pass-cli" = { version = "latest", bin = "pass-cli" }
+jj = "latest"
+jq = "latest"
+neovim = "latest"
+ripgrep = "latest"
+tree-sitter = "latest"
+yq = "latest"
+zellij = "latest"
+
+# coding agents
+claude = "latest"
+pi = "latest"
+
+# language utilities
+"aqua:swanysimon/mdlint" = "latest"
+"npm:vscode-langservers-extracted" = "latest"
+"npm:yaml-language-server" = "latest"
+shellcheck = "latest"
+shfmt = "latest"
+tombi = "latest"
+
+[bootstrap]
+brew.adopt = true  # AIDEV: one-time takeover of hand-installed apps; no-op once brew tracks them
+user.login_shell = "fish"
+macos.command_line_tools = true
+
+[bootstrap.packages]
+# shells - keep them up to date
+bash = "latest"
+fish = "latest"
+zsh = "latest"
+
+# tools that should be system-level
+coreutils = "latest"
+fontconfig = "latest"
+git = "latest"
+gnupg = "latest"
+imagemagick = "latest"
+less = "latest"  # default macOS pager is missing flags my git pager uses
+mas = "latest"
+tree = "latest"
+watch = "latest"
+"brew-cask:epk/epk/font-sf-mono-nerd-font" = "latest"
+
+"brew-cask:ghostty" = "latest"
+"brew-cask:hammerspoon" = "latest"
+"brew-cask:proton-pass" = "latest"
+
+"brew-cask:claude" = "latest"
+"brew-cask:logi-options+" = "latest"
+"brew-cask:slack" = "latest"
+
+"mas:1440147259" = "latest"  # AdGuard for Safari
+"mas:288545208" = "latest"  # Instapaper
+"mas:361285480" = "latest"  # Keynote
+"mas:361304891" = "latest"  # Numbers
+"mas:361309726" = "latest"  # Pages
+"mas:1661093205" = "latest"  # SocialFocus
+"mas:6502835663" = "latest"  # Proton Pass for Safari
+
+[bootstrap.mise_shell_activate]  # set up all shells for when I'm bouncing around
+bash = true
+fish = "auto"
+zsh = true
+
+[bootstrap.hooks.post-dotfiles]
+description = "Merge agent settings"
+run = [
+  "fish -c 'merge_json_settings {{ vars._dotfiles }}/agents/claude/settings.json ~/.claude/settings.json permissions.allow permissions.deny'",
+  "fish -c 'merge_json_settings {{ vars._dotfiles }}/agents/pi/settings.json ~/.pi/agent/settings.json packages'",
+]
+
+[bootstrap.hooks.post-defaults]
+run = [
+  # AIDEV: defaults values are not templates; paths under $HOME are written here instead
+  """defaults write com.apple.finder NewWindowTargetPath -string "$HOME" """,
+  """defaults write com.apple.screencapture location -string "$HOME/Downloads" """,
+  "chflags nohidden ~/Library",
+  """osascript -e 'tell application "System Events" to tell appearance preferences to set dark mode to true'""",
+  "killall Dock Finder SystemUIServer || true",
+]
+
+####
+# macOS defaults
+####
+
+[bootstrap.settings.macos]
+finder.show_pathbar = true
+expect.filevault = true
+expect.screen_lock = true
+
+[bootstrap.settings.macos.dock]
+autohide = true
+autohide_delay = 0
+autohide_time_modifier = 0.25
+largesize = 100
+magnification = true
+mru_spaces = false
+orientation = "left"
+show_recents = false
+tilesize = 50
+
+[bootstrap.settings.macos.keyboard]
+automatic_capitalization = false
+automatic_spelling_correction = false
+initial_key_repeat = 12
+key_repeat = 1
+press_and_hold = false
+
+[bootstrap.settings.macos.defaults]
+"com.apple.Spotlight" = { EnabledPreferenceRules = [
+  "Custom.relatedContents",
+] }  # disable "Show Related Content" and "Help Apple Improve Search"
+"com.apple.WindowManager" = { EnableTilingByEdgeDrag = false }  # disable window snapping when dragging to screen edges
+"com.apple.assistant.support" = { "Search Queries Data Sharing Status" = 2 }
+"com.apple.screencapture" = { type = "png" }
+
+[bootstrap.settings.macos.defaults.NSGlobalDomain]
+AppleAquaColorVariant = 1
+AppleFontSmoothing = true
+AppleHighlightColor = "1.000000 0.937255 0.690196"  # yellow
+AppleICUForce24HourTime = true
+AppleShowScrollBars = "Automatic"
+NSAutomaticDashSubstitutionEnabled = true
+NSAutomaticPeriodSubstitutionEnabled = false
+NSAutomaticQuoteSubstitutionEnabled = true
+NSAutomaticTextCompletionCollapsed = true
+NSAutomaticTextCompletionEnabled = true
+NSGlassDiffusionSetting = 1  # tinted liquid glass
+WebAutomaticSpellingCorrectionEnabled = true
+"com.apple.sound.beep.flash" = false
+"com.apple.sound.beep.sound" = "/System/Library/Sounds/Pop.aiff"
+"com.apple.sound.beep.volume" = 0.5
+"com.apple.sound.uiaudio.enabled" = true
+"com.apple.swipescrolldirection" = true  # natural scrolling
+
+[bootstrap.settings.macos.defaults."com.apple.dock"]
+expose-group-apps = true
+minimize-to-application = true
+mineffect = "genie"
+showhidden = true
+trash-full = true
+# disable all hot corners
+wvous-bl-corner = 0
+wvous-bl-modifier = 0
+wvous-br-corner = 0
+wvous-br-modifier = 0
+wvous-tl-corner = 0
+wvous-tl-modifier = 0
+wvous-tr-corner = 0
+wvous-tr-modifier = 0
+
+[bootstrap.settings.macos.defaults."com.apple.finder"]
+ShowExternalHardDrivesOnDesktop = true
+ShowHardDrivesOnDesktop = false
+ShowMountedServersOnDesktop = true
+ShowRecentTags = false
+ShowRemovableMediaOnDesktop = true
+ShowSidebar = true
+
+# AIDEV: macOS moved most Control Center items into a serialized config blob;
+# only these still expose plain "VisibleCC" booleans on the real domain (no underscore).
+[bootstrap.settings.macos.defaults."com.apple.controlcenter"]
+"NSStatusItem VisibleCC Battery" = true
+"NSStatusItem VisibleCC Clock" = true
+"NSStatusItem VisibleCC WiFi" = true
+
 [vars]
-_dotfiles = """{{ exec(command='realpath "$(dirname ' ~ config_source ~ ')"/../..') }}"""
+_dotfiles = "{{ config_source | canonicalize | dirname | dirname | dirname }}"
+_gh_extensions = "swanysimon/gh-workspace"
+_pi_plugins = "earendil-works/pi-claude-code tintinweb/pi-subagents"
 
 [settings]
 activate_shims = false
-cache_prune_age = "7d"
+cache_prune_age = "1d"
+cargo.binstall_native = true
+cargo.binstall_quickinstall = true
+dotfiles.root = "{{ config_source | canonicalize | dirname | dirname | dirname }}"
 experimental = true
-idiomatic_version_file_enable_tools = ["node", "python"]
+idiomatic_version_file_enable_tools = [
+  "go",
+  "node",
+  "npm",
+  "pnpm",
+  "python",
+  "rust",
+  "terraform",
+  "yarn",
+]  # https://mise.jdx.dev/configuration/settings.html#idiomatic_version_file_enable_tools
+python.uv_venv_auto = true
+skills.auto_sync = true
+skills.prune = true
+upgrade.auto_prune = true
+upgrade.prune_after = "2d"
 
-[settings.cargo]
-binstall_native = true
-binstall_quickinstall = true
+# AIDEV: entry sources are not templates, but dotfiles.root is; a group's entries resolve against it,
+# so links get the real repo path instead of one through ~/.config. Entries inherit the group's symlink-each
+# (a symlink group cannot have entries), so directories need an explicit mode = "symlink"
+[dotfile_groups.repo]
+root = "."
+exclude = ["**"]
 
-[settings.python]
-uv_venv_auto = true
+[dotfile_groups.repo.entries]
+"~/.bin" = { source = "bin", mode = "symlink" }
+"~/.hammerspoon" = { source = "config/hammerspoon", mode = "symlink" }
+"~/.ideavimrc" = "config/nvim/ideavimrc"
+"~/.agents/skills" = { source = "agents/skills", mode = "symlink" }
+"~/.claude/CLAUDE.md" = "agents/AGENTS.md"
+"~/.claude/agents" = { source = "agents/agents", mode = "symlink" }
+"~/.claude/skills" = { source = "agents/skills", mode = "symlink" }
+"~/.claude/statusline-command.fish" = "agents/claude/statusline-command.fish"
+"~/.pi/agent/AGENTS.md" = "agents/AGENTS.md"
+"~/.pi/agent/extensions/tiers.ts" = "agents/pi/extensions/tiers.ts"
+"~/.pi/agent/tiers.json" = { source = "agents/pi/tiers.json", mode = "copy" }
 
-[settings.skills]
-auto_sync = true
-prune = true
+####
+# Tasks; `mise bootstrap` runs `bootstrap` after everything above
+####
 
-[settings.upgrade]
-auto_prune = true
-prune_after = "7d"
+[tasks.bootstrap]
+depends = ["gh", "nvim", "pi"]
 
-[deps.go]
-auto = true
+[tasks.update]
+description = "Upgrade system packages and tools"
+run = ["mise bootstrap packages upgrade", "mise upgrade", "mise prune --yes"]
+interactive = true
 
-[deps.npm]
-auto = true
-
-[deps.pnpm]
-auto = true
-
-[deps.uv]
-auto = true
-
-[deps.yarn]
-auto = true
-
-[tasks.setup]
-depends = ["brew", "gh", "link", "macos", "nvim", "pi", "tools"]
-
-[tasks.brew]
-depends = ["brew:install", "brew:cleanup"]
+[tasks.cleanup]
+description = "Preview removing packages no config declares; --apply removes them"
+usage = 'flag "--apply" help="Remove packages instead of previewing"'
+run = """
+if [ "${usage_apply:-}" = true ]; then mode=; else mode=--dry-run; fi
+mise bootstrap packages prune --manager brew-cask $mode
+mise bootstrap packages prune --manager brew $mode
+"""
+interactive = true
 
 [tasks.gh]
 run = [
   "gh auth status",
-  "gh extension install swanysimon/gh-workspace",
-  "gh extension upgrade --all",
+  """
+    for ext in {{ vars._gh_extensions }}; do
+        gh extension install "$ext"
+    done
+    """,
+  "gh extension upgrade --all"
 ]
-wait_for = ["brew:install", "link"]
-
-[tasks.link]
-run = "{{ vars._dotfiles }}/bin/link-dotfiles"
-interactive = true
-
-[tasks.macos]
-run = "{{ vars._dotfiles }}/bin/set_macos_defaults.sh"
-interactive = true
-wait_for = ["link"]
 
 [tasks.nvim]
 depends = ["nvim:plugins", "nvim:treesitter"]
 
-[tasks."brew:install"]
-sources = ["{{env.HOME}}/.Brewfile", "{{ vars._dotfiles }}/Brewfile"]
-run = "brew bundle install --global"
-interactive = true
-wait_for = ["link"]
-
-[tasks."brew:cleanup"]
-run = ["brew bundle cleanup --global", "brew cleanup -s --prune=all"]
-interactive = true
-wait_for = ["brew:install", "link"]
-
-[tasks.tools]
-run = ["mise install", "mise upgrade", "mise prune --yes"]
-wait_for = ["brew:install", "link"]
-
 [tasks."nvim:plugins"]
+sources = ["{{ vars._dotfiles }}/config/nvim/lua/plugins/init.lua"]
 run = "nvim --headless +'Lazy! sync' +'qa!'"
-wait_for = ["brew:install", "link"]
 
 [tasks."nvim:treesitter"]
 run = """
@@ -98,12 +281,22 @@ run = """
     ):wait(600000)' \
   +'qa!'
 """
-wait_for = ["brew:install", "link", "nvim:plugins"]
+depends = ["nvim:plugins"]
 
 [tasks.pi]
-run = [
-  "pi list | grep -q pi-claude-code || pi install ssh://git@github.com/earendil-works/pi-claude-code",
-  "pi update --extensions",
-  "pi update --models",
-]
-wait_for = ["brew:install", "link"]
+depends = ["pi:install", "pi:update"]
+
+[tasks."pi:install"]
+sources = ["{{ vars._dotfiles }}/agents/pi/settings.json"]
+run = """
+    for repo in {{ vars._pi_plugins }}; do
+        package="ssh://git@github.com/$repo"
+        if ! pi list | egrep -q "^[[:space:]]+${package}\\$"; then
+            pi install "$package"
+        fi
+    done
+    """
+
+[tasks."pi:update"]
+run = ["pi update --extensions", "pi update --models"]
+depends = ["pi:install"]

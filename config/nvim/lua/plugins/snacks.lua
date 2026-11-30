@@ -12,8 +12,8 @@ function M.snack_keys()
     { "<leader>ss", function() Snacks.picker.grep() end, },
     { "<leader>sw", function() Snacks.picker.grep_word() end, },
     { "<leader>st", function() Snacks.picker.todo_comments() end, },
-    { "<leader>t",  function() Snacks.terminal.toggle() end, mode = { "n", "t", "v", }, },
-    { "<leader>c",  function() Snacks.terminal.toggle("claude", { win = { position = "float" } }) end, mode = { "n", "t", }, },
+    { "<leader>t",  function() Snacks.terminal.toggle() end,                                       mode = { "n", "t", "v", }, },
+    { "<leader>c",  function() Snacks.terminal.toggle("pi", { win = { position = "float" } }) end, mode = { "n", "t", }, },
   }
 end
 

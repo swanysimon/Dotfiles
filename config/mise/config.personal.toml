@@ -1,0 +1,16 @@
+[tools]
+
+[bootstrap.packages]
+"brew-cask:proton-mail-bridge" = "latest"
+"brew-cask:protonvpn" = "latest"
+
+"brew-cask:signal" = "latest"
+"brew-cask:whatsapp" = "latest"
+
+"brew-cask:chrysalis" = "latest"  # atreus keyboard configuration
+"brew-cask:transmission" = "latest"
+"brew-cask:vlc" = "latest"
+"brew-cask:xld" = "latest"
+
+"brew-cask:rustrover" = "latest"
+"brew-cask:webstorm" = "latest"

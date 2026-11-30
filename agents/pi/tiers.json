@@ -1,15 +1,18 @@
 {
   "opus": [
+    "claude-code/claude-opus-5-5",
     "openrouter/anthropic/claude-opus-5.5",
     "openrouter/openai/gpt-6.2-sol",
     "openrouter/google/gemini-4-carbon"
   ],
   "sonnet": [
+    "claude-code/claude-sonnet-5-5",
     "openrouter/anthropic/claude-sonnet-5.5",
     "openrouter/moonshotai/kimi-k3.1-pro",
     "openrouter/google/gemini-4-hydrogen"
   ],
   "haiku": [
+    "claude-code/claude-haiku-5-5",
     "openrouter/anthropic/claude-haiku-5.5",
     "openrouter/deepseek/deepseek-v4.1-flash-1017",
     "openrouter/z-ai/glm-5.3-flash"

@@ -5,7 +5,7 @@ import { type ExtensionAPI, type ExtensionContext, getAgentDir } from "@earendil
 
 const LOG = path.join(getAgentDir(), "tiers.jsonl");
 
-// Installed by link-dotfiles; private machine config may overwrite it with its own candidates.
+// Copied by mise bootstrap (dotfile_groups.repo); private machine config may overwrite it with its own candidates.
 // Only candidates the machine has credentials for are in rotation.
 const TIERS_FILE = path.join(getAgentDir(), "tiers.json");
 

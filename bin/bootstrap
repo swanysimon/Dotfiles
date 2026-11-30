@@ -1,0 +1,25 @@
+#!/usr/bin/env bash
+
+set -euo pipefail
+
+repo="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)"
+
+if ! command -v mise >/dev/null 2>&1; then
+    echo "mise not found. Installing..."
+    curl -fsSL https://mise.run | sh
+fi
+
+# login_shell = "fish" searches PATH but not /opt/local/bin, so MacPorts' fish must be on it
+export PATH="$HOME/.local/bin:/opt/homebrew/bin:/opt/local/bin:$PATH"
+
+mise trust "$repo/mise.toml"
+
+# place dotfiles into correct locations
+mise --no-hooks -C "$repo" dot apply
+
+if ! command -v mas >/dev/null 2>&1; then
+    # first pass ensures mas is installed to manage other packages
+    mise bootstrap --only packages "$@"
+fi
+
+mise bootstrap "$@"

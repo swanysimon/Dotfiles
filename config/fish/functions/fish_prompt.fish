@@ -15,62 +15,51 @@ end
 
 
 function jj_fish_prompt
-    # When not in a jj repository, don't output anything
-    if not jj root &>/dev/null
-        return
+    # Renders: <bookmark>[+N] [⇡a⇣b|⊘] <@ change id><state>
+    #   bookmark  nearest local bookmark in ::@ ("??" if conflicted)
+    #   +N        commits stacked on that bookmark up to @ (a blank, undescribed @ doesn't count)
+    #   ⇡a⇣b      bookmark vs each tracked remote: a to push, b to pull; ⊘ = no tracked remote
+    #   state     ◦ dirty, ⚠ conflict, ⑂ divergent
+    # First call snapshots the working copy and fails outside a jj repo; the rest skip the snapshot
+    set -f at (jj log -r @ --no-graph --color=never -T '
+        change_id.shortest() ++ if(conflict, "⚠", if(!empty, "◦")) ++ if(divergent, "⑂")
+    ' 2>/dev/null); or return
+
+    # Newest first; the last line is the bookmarked commit
+    set -f chain (jj log --ignore-working-copy --no-graph --color=never \
+        -r 'latest(::@ & bookmarks())::@ ~ (@ & empty() & description(exact:"") & ~bookmarks())' \
+        -T 'local_bookmarks.map(|b| b.name()).join(" ") ++ "\n"' 2>/dev/null)
+
+    echo -ns " "
+    if set -q chain[1]
+        set -f names (string split " " -- $chain[-1])
+        set -f sync (jj bookmark list --ignore-working-copy --all-remotes --color=never \
+            -T 'if(!remote, if(conflict, name ++ " ?? \n"),
+                if(remote != "git" && tracked, name ++ " " ++ remote ++ " "
+                    ++ tracking_behind_count.lower() ++ " " ++ tracking_ahead_count.lower() ++ "\n"))' \
+            "exact:"$names 2>/dev/null)
+        for name in $names
+            echo -ns (set_color magenta) $name
+            set -l remotes (string match -- "$name *" $sync | string replace -- "$name " "")
+            if not string match -q -- "\?\?*" $remotes
+                test -z "$remotes"; and echo -ns (set_color yellow) "⊘"
+            end
+            for r in $remotes
+                set -l f (string split " " -- $r)
+                if test "$f[1]" = "??"
+                    echo -ns (set_color red) "??"
+                    continue
+                end
+                test "$f[2]" -gt 0; and echo -ns (set_color cyan) "⇡$f[2]"
+                test "$f[3]" -gt 0; and echo -ns (set_color red) "⇣$f[3]"
+                test "$f[2]$f[3]" != 00; and test "$f[1]" != origin; and echo -ns (set_color brblack) "@$f[1]"
+            end
+            echo -ns " "
+        end
+        set -l stacked (math (count $chain) - 1)
+        test $stacked -gt 0; and echo -ns (set_color magenta) "+$stacked "
     end
-
-    # Determine @ state and effective head.
-    # When @ is an empty working-copy commit, the real last commit is @-.
-    set -f at_state (jj log -r @ --no-graph --color=never -T '
-        if(conflict, "conflict", if(empty, "empty", "dirty"))
-    ' 2>/dev/null | string trim)
-
-    switch $at_state
-        case conflict
-            set -f jj_state "⚠"
-            set -f effective_head "@"
-        case empty
-            set -f jj_state ""
-            set -f effective_head "@-"
-        case dirty
-            set -f jj_state "◦"
-            set -f effective_head "@"
-        case '*'
-            return
-    end
-
-    # Nearest local bookmark name in the ancestry of effective_head.
-    # In jj workflow this may be on @- or further back, not @ itself.
-    set -f jj_bookmark_name (jj log \
-        -r "latest(bookmarks() & ::$effective_head)" \
-        --no-graph --color=never \
-        -T 'separate("|", local_bookmarks.map(|b| b.name()))' \
-        2>/dev/null | string trim)
-
-    if test -z "$jj_bookmark_name"
-        # Fallback when no ancestor bookmark exists: show @ state + short change ID
-        set -f jj_fallback (jj log -r @ --no-graph --color=never -T '
-            if(conflict, "⚠", if(empty, "○", "◦")) ++ change_id.shortest()
-        ' 2>/dev/null | string trim)
-        test -n "$jj_fallback"; or return
-        echo -ns " " (set_color magenta) $jj_fallback (set_color normal)
-        return
-    end
-
-    # Ahead count: commits from the nearest remote ancestor to effective_head.
-    # This correctly reflects all local commits not yet at the remote, regardless
-    # of whether the local bookmark has been moved to follow them.
-    set -f ahead_raw (jj log \
-        -r "latest(remote_bookmarks() & ::$effective_head)..$effective_head" \
-        --no-graph -T '"x"' \
-        2>/dev/null | string trim)
-    set -f ahead_count (string length "$ahead_raw")
-
-    set -f display $jj_bookmark_name
-    test "$ahead_count" -gt 0; and set display "$display↑$ahead_count"
-
-    echo -ns " " (set_color magenta) $jj_state $display (set_color normal)
+    echo -ns (set_color brblack) $at (set_color normal)
 end
 
 

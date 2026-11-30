@@ -6,6 +6,8 @@ fish_add_path \
     ~/.local/bin \
     /opt/homebrew/bin \
     /opt/homebrew/sbin \
+    /opt/local/bin \
+    /opt/local/sbin \
     /usr/local/bin \
     /usr/local/sbin
 
@@ -19,6 +21,15 @@ if test -r $XDG_DATA_HOME/fish/config.(hostname -s).fish
 end
 
 mkdir -p $CODEDIR
+
+
+# >>> mise:activate >>> managed by mise — do not edit between markers
+if status is-interactive
+    mise activate fish | source
+else
+    mise activate fish --shims | source
+end
+# <<< mise:activate <<<
 
 
 if status is-interactive
@@ -49,19 +60,16 @@ if status is-interactive
 end
 
 if type -p rustup &>/dev/null
-    fish_add_path --append ~/.cargo/bin /opt/homebrew/opt/rustup/bin
+    fish_add_path --append ~/.cargo/bin
 end
-
 
 if type -p colima &>/dev/null
     set_if_absent DOCKER_HOST unix://$XDG_CONFIG_HOME/colima/docker.sock
 end
 
-
 if test -r $XDG_CONFIG_HOME/ripgrep/ripgreprc
     set_if_absent RIPGREP_CONFIG_PATH $XDG_CONFIG_HOME/ripgrep/ripgreprc
 end
-
 
 if type -p pspg &>/dev/null
     set_if_absent PSQL_PAGER pspg

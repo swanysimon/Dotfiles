@@ -1,0 +1,4 @@
+# First run on a new machine only: links ~/.config, after which the global
+# config in config/mise takes over. Run `bin/bootstrap`, which applies this first.
+[dotfiles]
+"~/.config" = "config"

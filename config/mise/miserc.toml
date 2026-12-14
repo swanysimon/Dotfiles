@@ -1,5 +1,5 @@
 # Read before any config file. Machine choices such as `env = ["personal"]` go in the gitignored
 # miserc.local.toml beside this file (README step 5).
 
-# AIDEV: loads config.macos-x64.toml on Intel Macs; the default from mise 2027.6.0
+# AIDEV: loads config.macos.toml on every Mac and config.macos-x64.toml on Intel; the default from mise 2027.6.0
 auto_env = true

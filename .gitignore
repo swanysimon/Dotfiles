@@ -1,25 +1,10 @@
-# blanket ignores
-/config/1Password/
-/config/arelle/
-/config/chatter/
-/config/colima/
-/config/gh-dash/
-/config/homebrew/
-/config/jgit/
-/config/pgcli/
-
-# jujutsu configuration
+# per-machine config
 /config/jj/conf.d/work.toml
-/config/jj/repos/
-
-# shell secrets/per-device settings
-/config/fish/completions
-/config/fish/fish_plugins
-/config/fish/fish_variables
-
-# agents
-agents/skills/synced
-
-# per-machine mise config
 /config/mise/*.local.toml
 /config/mise/conf.d/*.local.toml
+
+# machine state written through the linked ~/.config/<app> directories
+/config/fish/completions/
+/config/fish/fish_plugins
+/config/fish/fish_variables
+/config/jj/repos/

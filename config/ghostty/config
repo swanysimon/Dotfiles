@@ -2,7 +2,7 @@ theme = Gruvbox Dark Hard
 
 cursor-style = bar
 
-font-family = "SF Mono"
+font-family = "Liga SFMono Nerd Font"
 font-family = "Menlo"
 font-size = 13
 font-thicken = true

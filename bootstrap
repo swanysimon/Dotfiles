@@ -2,7 +2,7 @@
 
 set -euo pipefail
 
-repo="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)"
+repo="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
 
 if ! command -v mise >/dev/null 2>&1; then
     echo "mise not found. Installing..."
@@ -10,12 +10,13 @@ if ! command -v mise >/dev/null 2>&1; then
 fi
 
 # login_shell = "fish" searches PATH but not /opt/local/bin, so MacPorts' fish must be on it
-export PATH="$HOME/.local/bin:/opt/homebrew/bin:/opt/local/bin:$PATH"
+export PATH="${repo}/bin:${HOME}/.local/bin:/opt/homebrew/bin:/opt/local/bin:${PATH}"
+export MISE_CONFIG_DIR="${repo}/config/mise"
 
-mise trust "$repo/mise.toml"
+mise trust "$repo/config/mise/config.toml"
 
-# place dotfiles into correct locations
-mise --no-hooks -C "$repo" dot apply
+# ~/.config/mise may not be linked yet, so MISE_CONFIG_DIR reads the config from the repo
+mise --no-hooks dot apply
 
 if ! command -v mas >/dev/null 2>&1; then
     # first pass ensures mas is installed to manage other packages

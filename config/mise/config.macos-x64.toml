@@ -1,19 +1,23 @@
 # mise's brew manager is for arm macs only, so a macports version of packages is necessary
-
 [settings.system_packages]
 prefer = ["macports"]
 
 [tools]
 delta = { version = "latest", os = "macos/arm64" }  # upstream has no Intel macOS build, managed by MacPorts below
 
+[vars]
+_prefix = "/opt/local"
+
 [bootstrap.packages]
 git-delta = "latest"
 gnupg = { names = { macports = "gnupg2" } }
 imagemagick = { names = { macports = "ImageMagick7" } }  # MacPorts "ImageMagick" is still 6.x
+mas = { version = "latest", os = "macos/arm64" }  # MacPorts mas needs full Xcode; the pre-packages hook installs it instead
 
 [bootstrap.hooks.pre-packages]
-description = "Install MacPorts"
-run = """
+description = "Install MacPorts and the mas CLI"
+run = [
+  """
     if [ -e /opt/local/bin/port ]; then
         # already installed
         exit 0
@@ -29,11 +33,50 @@ run = """
         echo "could not find a MacPorts installer for macOS ${major} in the latest macports-base release" >&2
         exit 1
     fi
+
     tmp=$(mktemp -d)
     trap 'rm -rf "$tmp"' EXIT
     curl -fsSL -o "$tmp/MacPorts.pkg" "$url"
     sudo installer -pkg "$tmp/MacPorts.pkg" -target /
-"""
+  """,
+  """
+    # MacPorts' mas port needs full Xcode, so install and upgrade the upstream pkg here
+    installed=$(pkgutil --pkg-info io.github.mas-cli.mas 2>/dev/null | awk '/^version:/ { print $2 }')
+    if ! json=$(curl -fsSL https://api.github.com/repos/mas-cli/mas/releases/latest); then
+        # offline or rate limited: keep whatever is installed
+        [ -n "$installed" ] && exit 0 || exit 1
+    fi
+
+    field() { printf '%s' "$json" | plutil -extract "$1" raw -o - - 2>/dev/null; }
+    latest=$(field tag_name)
+    latest=${latest#v}
+    if [ "$installed" = "$latest" ]; then
+        exit 0
+    fi
+
+    want="mas-$latest-$(uname -m).pkg"
+    i=0
+    while name=$(field "assets.$i.name"); do
+        if [ "$name" = "$want" ]; then
+            url=$(field "assets.$i.browser_download_url")
+            digest=$(field "assets.$i.digest")
+            break
+        fi
+        i=$((i + 1))
+    done
+    if [ -z "${url:-}" ] || [ -z "${digest:-}" ]; then
+        echo "no $want with a digest in the latest mas-cli/mas release" >&2
+        exit 1
+    fi
+
+    tmp=$(mktemp -d)
+    trap 'rm -rf "$tmp"' EXIT
+    curl -fsSL -o "$tmp/mas.pkg" "$url"
+    # the pkg is unsigned, so the release digest is the only integrity check
+    echo "${digest#sha256:}  $tmp/mas.pkg" | shasum -a 256 -c -
+    sudo installer -pkg "$tmp/mas.pkg" -target /
+  """,
+]
 
 # Replaces the base config's cleanup task: MacPorts has no `mise bootstrap packages prune`
 [tasks.cleanup]

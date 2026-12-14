@@ -1,5 +1,12 @@
-# AIDEV: 2026.11.16 added [bootstrap.macos] and [bootstrap.settings.macos.expect]; always keep this update to the newest feature in use
-min_version = "2026.11.16"
+# AIDEV: 2026.12.8 renders templates in raw macOS defaults values; always keep this update to the newest feature in use
+min_version = "2026.12.8"
+
+[vars]
+_dotfiles = "{{ config_source | canonicalize | dirname | dirname | dirname }}"
+_path = "$HOME/.bin:$HOME/.local/bin:/opt/homebrew/bin:/opt/homebrew/sbin:/opt/local/bin:/opt/local/sbin"
+_prefix = "{{ system_brew_prefix }}"  # config.macos-x64.toml overrides it for macports
+_gh_extensions = "swanysimon/gh-workspace"
+_pi_plugins = "earendil-works/pi-claude-code tintinweb/pi-subagents"
 
 [tools]
 usage = "latest"
@@ -36,8 +43,10 @@ tombi = "latest"
 
 [bootstrap]
 brew.adopt = true  # AIDEV: one-time takeover of hand-installed apps; no-op once brew tracks them
+mise_shell_activate.bash = true
+mise_shell_activate.fish = "auto"
+mise_shell_activate.zsh = true
 user.login_shell = "fish"
-macos.command_line_tools = true
 
 [bootstrap.packages]
 # shells - keep them up to date
@@ -55,7 +64,7 @@ less = "latest"  # default macOS pager is missing flags my git pager uses
 mas = "latest"
 tree = "latest"
 watch = "latest"
-"brew-cask:epk/epk/font-sf-mono-nerd-font" = "latest"
+"brew-cask:font-sf-mono-nerd-font-ligaturized" = "latest"
 
 "brew-cask:ghostty" = "latest"
 "brew-cask:hammerspoon" = "latest"
@@ -73,10 +82,36 @@ watch = "latest"
 "mas:1661093205" = "latest"  # SocialFocus
 "mas:6502835663" = "latest"  # Proton Pass for Safari
 
-[bootstrap.mise_shell_activate]  # set up all shells for when I'm bouncing around
-bash = true
-fish = "auto"
-zsh = true
+# mise is not on the PATH by default. fish gets its own config but bash and zsh need help
+[bootstrap.files."~/.bash_profile"]
+id = "path"
+template = true
+block = 'export PATH="{{ vars._path }}:$PATH"'
+
+[bootstrap.files."~/.bashrc"]
+id = "path"
+template = true
+block = 'export PATH="{{ vars._path }}:$PATH"'
+
+[bootstrap.files."~/.zprofile"]
+id = "path"
+template = true
+block = 'export PATH="{{ vars._path }}:$PATH"'
+
+[bootstrap.files."~/.zshrc"]
+id = "path"
+template = true
+block = 'export PATH="{{ vars._path }}:$PATH"'
+
+# Lets the installed shells be login shells; login_shell only registers fish
+[bootstrap.files."/etc/shells"]
+id = "shells"
+template = true
+block = """
+{{ vars._prefix }}/bin/bash
+{{ vars._prefix }}/bin/fish
+{{ vars._prefix }}/bin/zsh
+"""
 
 [bootstrap.hooks.post-dotfiles]
 description = "Merge agent settings"
@@ -85,105 +120,33 @@ run = [
   "fish -c 'merge_json_settings {{ vars._dotfiles }}/agents/pi/settings.json ~/.pi/agent/settings.json packages'",
 ]
 
-[bootstrap.hooks.post-defaults]
-run = [
-  # AIDEV: defaults values are not templates; paths under $HOME are written here instead
-  """defaults write com.apple.finder NewWindowTargetPath -string "$HOME" """,
-  """defaults write com.apple.screencapture location -string "$HOME/Downloads" """,
-  "chflags nohidden ~/Library",
-  """osascript -e 'tell application "System Events" to tell appearance preferences to set dark mode to true'""",
-  "killall Dock Finder SystemUIServer || true",
-]
+[dotfile_groups.home]
+root = "."  # makes everything relative to settings.dotfiles.root. Otherwise would be relative to this file
+exclude = ["/*"]
+
+[dotfile_groups.home.entries]
+"~/.bin" = { source = "bin", mode = "symlink" }
+"~/.config/*" = { source = "config/*", mode = "symlink" }
+"~/.hammerspoon" = { source = "hammerspoon", mode = "symlink" }
+"~/.ideavimrc" = { source = "ideavimrc", mode = "symlink" }
+"~/.ripgreprc" = { source = "ripgreprc", mode = "symlink" }
 
 ####
-# macOS defaults
+# keep an eye on tools stardardizing on ~/.config/agents/, which seems to be happening in the background
 ####
 
-[bootstrap.settings.macos]
-finder.show_pathbar = true
-expect.filevault = true
-expect.screen_lock = true
+# coding agents
+"~/.agents/skills/*" = { source = "agents/skills/*", mode = "symlink" }
 
-[bootstrap.settings.macos.dock]
-autohide = true
-autohide_delay = 0
-autohide_time_modifier = 0.25
-largesize = 100
-magnification = true
-mru_spaces = false
-orientation = "left"
-show_recents = false
-tilesize = 50
+# pi
+"~/.pi/agent/AGENTS.md" = { source = "agents/AGENTS.md", mode = "symlink" }
+"~/.pi/agent/extensions/tiers.ts" = { source = "agents/pi/tiers-extension.ts", mode = "symlink" }
+"~/.pi/agent/tiers.json" = { source = "agents/pi/tiers.json", mode = "copy" }  # private machine config may overwrite it
 
-[bootstrap.settings.macos.keyboard]
-automatic_capitalization = false
-automatic_spelling_correction = false
-initial_key_repeat = 12
-key_repeat = 1
-press_and_hold = false
-
-[bootstrap.settings.macos.defaults]
-"com.apple.Spotlight" = { EnabledPreferenceRules = [
-  "Custom.relatedContents",
-] }  # disable "Show Related Content" and "Help Apple Improve Search"
-"com.apple.WindowManager" = { EnableTilingByEdgeDrag = false }  # disable window snapping when dragging to screen edges
-"com.apple.assistant.support" = { "Search Queries Data Sharing Status" = 2 }
-"com.apple.screencapture" = { type = "png" }
-
-[bootstrap.settings.macos.defaults.NSGlobalDomain]
-AppleAquaColorVariant = 1
-AppleFontSmoothing = true
-AppleHighlightColor = "1.000000 0.937255 0.690196"  # yellow
-AppleICUForce24HourTime = true
-AppleShowScrollBars = "Automatic"
-NSAutomaticDashSubstitutionEnabled = true
-NSAutomaticPeriodSubstitutionEnabled = false
-NSAutomaticQuoteSubstitutionEnabled = true
-NSAutomaticTextCompletionCollapsed = true
-NSAutomaticTextCompletionEnabled = true
-NSGlassDiffusionSetting = 1  # tinted liquid glass
-WebAutomaticSpellingCorrectionEnabled = true
-"com.apple.sound.beep.flash" = false
-"com.apple.sound.beep.sound" = "/System/Library/Sounds/Pop.aiff"
-"com.apple.sound.beep.volume" = 0.5
-"com.apple.sound.uiaudio.enabled" = true
-"com.apple.swipescrolldirection" = true  # natural scrolling
-
-[bootstrap.settings.macos.defaults."com.apple.dock"]
-expose-group-apps = true
-minimize-to-application = true
-mineffect = "genie"
-showhidden = true
-trash-full = true
-# disable all hot corners
-wvous-bl-corner = 0
-wvous-bl-modifier = 0
-wvous-br-corner = 0
-wvous-br-modifier = 0
-wvous-tl-corner = 0
-wvous-tl-modifier = 0
-wvous-tr-corner = 0
-wvous-tr-modifier = 0
-
-[bootstrap.settings.macos.defaults."com.apple.finder"]
-ShowExternalHardDrivesOnDesktop = true
-ShowHardDrivesOnDesktop = false
-ShowMountedServersOnDesktop = true
-ShowRecentTags = false
-ShowRemovableMediaOnDesktop = true
-ShowSidebar = true
-
-# AIDEV: macOS moved most Control Center items into a serialized config blob;
-# only these still expose plain "VisibleCC" booleans on the real domain (no underscore).
-[bootstrap.settings.macos.defaults."com.apple.controlcenter"]
-"NSStatusItem VisibleCC Battery" = true
-"NSStatusItem VisibleCC Clock" = true
-"NSStatusItem VisibleCC WiFi" = true
-
-[vars]
-_dotfiles = "{{ config_source | canonicalize | dirname | dirname | dirname }}"
-_gh_extensions = "swanysimon/gh-workspace"
-_pi_plugins = "earendil-works/pi-claude-code tintinweb/pi-subagents"
+# claude code
+"~/.claude/CLAUDE.md" = { source = "agents/AGENTS.md", mode = "symlink" }
+"~/.claude/skills/*" = { source = "agents/skills/*", mode = "symlink" }
+"~/.claude/statusline-command.fish" = { source = "agents/claude/statusline-command.fish", mode = "symlink" }
 
 [settings]
 activate_shims = false
@@ -208,36 +171,24 @@ skills.prune = true
 upgrade.auto_prune = true
 upgrade.prune_after = "2d"
 
-# AIDEV: entry sources are not templates, but dotfiles.root is; a group's entries resolve against it,
-# so links get the real repo path instead of one through ~/.config. Entries inherit the group's symlink-each
-# (a symlink group cannot have entries), so directories need an explicit mode = "symlink"
-[dotfile_groups.repo]
-root = "."
-exclude = ["**"]
-
-[dotfile_groups.repo.entries]
-"~/.bin" = { source = "bin", mode = "symlink" }
-"~/.hammerspoon" = { source = "config/hammerspoon", mode = "symlink" }
-"~/.ideavimrc" = "config/nvim/ideavimrc"
-"~/.agents/skills" = { source = "agents/skills", mode = "symlink" }
-"~/.claude/CLAUDE.md" = "agents/AGENTS.md"
-"~/.claude/agents" = { source = "agents/agents", mode = "symlink" }
-"~/.claude/skills" = { source = "agents/skills", mode = "symlink" }
-"~/.claude/statusline-command.fish" = "agents/claude/statusline-command.fish"
-"~/.pi/agent/AGENTS.md" = "agents/AGENTS.md"
-"~/.pi/agent/extensions/tiers.ts" = "agents/pi/extensions/tiers.ts"
-"~/.pi/agent/tiers.json" = { source = "agents/pi/tiers.json", mode = "copy" }
-
 ####
 # Tasks; `mise bootstrap` runs `bootstrap` after everything above
 ####
 
 [tasks.bootstrap]
-depends = ["gh", "nvim", "pi"]
+depends = ["packages", "gh", "nvim", "pi"]
+
+# AIDEV: `mise bootstrap` only installs missing packages; this upgrades installed ones. --yes is safe because the
+# bootstrap task only prints commands under `mise bootstrap --dry-run`
+[tasks.packages]
+description = "Upgrade installed packages, casks, App Store apps, and MacPorts ports"
+run = "mise bootstrap packages upgrade --yes"
+interactive = true  # mas and port upgrades prompt for sudo
 
 [tasks.update]
 description = "Upgrade system packages and tools"
-run = ["mise bootstrap packages upgrade", "mise upgrade", "mise prune --yes"]
+depends = ["packages"]
+run = ["mise upgrade", "mise prune --yes"]
 interactive = true
 
 [tasks.cleanup]

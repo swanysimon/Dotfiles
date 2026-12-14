@@ -1,0 +1,132 @@
+[bootstrap]
+macos.command_line_tools = true
+
+[bootstrap.hooks.post-defaults]
+run = ["chflags nohidden ~/Library", "killall Dock Finder SystemUIServer"]
+
+####
+# macOS defaults. Only values that differ from a fresh install; mise never deletes a preference, so removing a line
+# here leaves the current value until `defaults delete`
+####
+
+[bootstrap.settings.macos.defaults]
+"com.apple.Spotlight" = { EnabledPreferenceRules = [
+  "Custom.relatedContents",
+] }  # disable "Show Related Content" and "Help Apple Improve Search"
+"com.apple.assistant.support" = { "Assistant Enabled" = false, "Search Queries Data Sharing Status" = 2 }
+"com.apple.screencapture" = { location = "{{ env.HOME }}/Downloads" }
+
+[bootstrap.settings.macos.defaults.NSGlobalDomain]
+AppleAccentColor = 2  # yellow
+AppleActionOnDoubleClick = "Minimize"
+AppleFontSmoothing = true
+AppleHighlightColor = "1.000000 0.937255 0.690196"  # yellow
+AppleICUForce24HourTime = true
+AppleInterfaceStyleSwitchesAutomatically = true
+AppleShowAllExtensions = true
+AppleWindowTabbingMode = "always"
+NSAutomaticPeriodSubstitutionEnabled = false
+NSAutomaticTextCompletionCollapsed = true
+NSCloseAlwaysConfirmsChanges = true
+"com.apple.sound.beep.feedback" = 1
+"com.apple.sound.beep.sound" = "/System/Library/Sounds/Pop.aiff"
+"com.apple.sound.beep.volume" = 0.5
+"com.apple.trackpad.scaling" = 0.875
+
+[bootstrap.settings.macos.defaults."com.apple.HIToolbox"]
+AppleFnUsageType = 0  # fn key does nothing
+# AIDEV: input sources apply at next login; System Settings rewrites these lists, so add a layout there, then here
+AppleCurrentKeyboardLayoutInputSourceID = "com.apple.keylayout.Dvorak"
+AppleEnabledInputSources = [
+  { InputSourceKind = "Keyboard Layout", "KeyboardLayout ID" = 16300, "KeyboardLayout Name" = "Dvorak" },
+  { InputSourceKind = "Keyboard Layout", "KeyboardLayout ID" = 0, "KeyboardLayout Name" = "U.S." },
+  { InputSourceKind = "Non Keyboard Input Method", "Bundle ID" = "com.apple.CharacterPaletteIM" },
+  { InputSourceKind = "Non Keyboard Input Method", "Bundle ID" = "com.apple.PressAndHold" },
+  { InputSourceKind = "Non Keyboard Input Method", "Bundle ID" = "com.apple.inputmethod.EmojiFunctionRowItem" },
+]
+AppleSelectedInputSources = [
+  { InputSourceKind = "Non Keyboard Input Method", "Bundle ID" = "com.apple.PressAndHold" },
+  { InputSourceKind = "Keyboard Layout", "KeyboardLayout ID" = 16300, "KeyboardLayout Name" = "Dvorak" },
+  { InputSourceKind = "Non Keyboard Input Method", "Bundle ID" = "com.apple.inputmethod.EmojiFunctionRowItem" },
+]
+
+[bootstrap.settings.macos.defaults."com.apple.WindowManager"]
+EnableStandardClickToShowDesktop = false
+EnableTilingByEdgeDrag = false
+EnableTilingOptionAccelerator = false
+EnableTopTilingByEdgeDrag = false
+StandardHideDesktopIcons = true
+StandardHideWidgets = true
+
+[bootstrap.settings.macos.defaults."com.apple.dock"]
+expose-group-apps = true
+minimize-to-application = true
+showhidden = true
+wvous-br-corner = 0  # no Quick Note hot corner; the only corner with a default action
+
+[bootstrap.settings.macos.defaults."com.apple.finder"]
+FXRemoveOldTrashItems = true
+NewWindowTarget = "PfHm"  # home folder
+ShowRecentTags = false
+
+[bootstrap.settings.macos.defaults."com.apple.controlcenter"]
+"NSStatusItem Visible Bluetooth" = true
+"NSStatusItem Visible Sound" = true
+"NSStatusItem Visible UserSwitcher" = true
+
+[bootstrap.settings.macos.dock]
+apps = [
+  "/System/Applications/Messages.app",
+  "/Applications/Safari.app",
+  "/Applications/Ghostty.app",
+  "/System/Applications/Notes.app",
+  "/System/Applications/Reminders.app",
+]
+autohide = true
+autohide_delay = 0
+autohide_time_modifier = 0.25
+largesize = 100
+magnification = true
+mru_spaces = false
+orientation = "left"
+show_recents = false
+tilesize = 50
+
+[bootstrap.settings.macos.expect]
+filevault = true
+screen_lock = true
+
+[bootstrap.settings.macos.finder]
+preferred_view_style = "list"
+show_pathbar = true
+sort_folders_first = true
+
+[bootstrap.settings.macos.keyboard]
+automatic_capitalization = false
+automatic_spelling_correction = false
+initial_key_repeat = 12
+key_repeat = 1
+press_and_hold = false
+
+# Per-machine preferences, written with `defaults -currentHost`
+[[bootstrap.settings.macos.defaults_entries]]
+domain = "com.apple.controlcenter"
+key = "BatteryShowPercentage"
+host = "current"
+value = true
+
+[[bootstrap.settings.macos.defaults_entries]]
+domain = "com.apple.screensaver"
+key = "idleTime"
+host = "current"
+value = 0  # never start the screen saver
+
+# Map Caps Lock to Control on the built-in keyboard only (vendor 1452, product 636); applies at next login, and
+# another keyboard needs its own key. Src is a float because System Settings stores it as one
+[[bootstrap.settings.macos.defaults_entries]]
+domain = "NSGlobalDomain"
+key = "com.apple.keyboard.modifiermapping.1452-636-0"
+host = "current"
+value = [
+  { HIDKeyboardModifierMappingSrc = 30064771129.0, HIDKeyboardModifierMappingDst = 30064771300 },
+]

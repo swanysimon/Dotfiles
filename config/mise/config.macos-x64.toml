@@ -78,13 +78,14 @@ run = [
   """,
 ]
 
-# Replaces the base config's cleanup task: MacPorts has no `mise bootstrap packages prune`
-[tasks.cleanup]
-description = "Preview removing casks and ports no config declares; --apply removes them"
-usage = 'flag "--apply" help="Remove packages instead of previewing"'
+# MacPorts has no `mise bootstrap packages prune`; packages:cleanup picks this up through its wildcard
+[tasks."packages:macports:cleanup"]
+hide = true  # run by packages:cleanup
+usage = "{{ vars._apply }}"
+depends = ["packages:install"]
+wait_for = ["packages:update"]
 run = """
-    if [ "${usage_apply:-}" = true ]; then apply=true; mode=; else apply=; mode=--dry-run; fi
-    mise bootstrap packages prune --manager brew-cask $mode
+    if [ "${usage_apply:-}" = true ]; then apply=true; else apply=; fi
     port=/opt/local/bin/port
     if [ ! -x "$port" ]; then
         echo "MacPorts is not installed"
@@ -108,4 +109,4 @@ run = """
         sudo "$port" -N reclaim
     fi
 """
-interactive = true
+interactive = true  # sudo prompt

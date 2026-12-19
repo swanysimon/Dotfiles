@@ -1,0 +1,4 @@
+// The --apply flag every cleanup and sync task takes, through `usage = "{{ vars._apply }}"` in config.toml
+flagset "apply" {
+  flag "--apply" help="Remove unmanaged items instead of previewing"
+}

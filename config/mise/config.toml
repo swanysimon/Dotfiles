@@ -4,9 +4,14 @@ min_version = "2026.12.8"
 [vars]
 _dotfiles = "{{ config_source | canonicalize | dirname | dirname | dirname }}"
 _path = "$HOME/.bin:$HOME/.local/bin:/opt/homebrew/bin:/opt/homebrew/sbin:/opt/local/bin:/opt/local/sbin"
-_prefix = "{{ system_brew_prefix }}"  # config.macos-x64.toml overrides it for macports
+_prefix = "{{ system_brew_prefix }}"                                                                      # config.macos-x64.toml overrides it for macports
 _gh_extensions = "swanysimon/gh-workspace"
 _pi_plugins = "earendil-works/pi-claude-code tintinweb/pi-subagents"
+# the --apply flag every cleanup and sync task takes: `usage = "{{ vars._apply }}"`
+_apply = '''
+include file="{{ mise_config_dir }}/apply.usage.kdl"
+use "apply"
+'''
 
 [tools]
 usage = "latest"
@@ -42,7 +47,7 @@ shfmt = "latest"
 tombi = "latest"
 
 [bootstrap]
-brew.adopt = true  # AIDEV: one-time takeover of hand-installed apps; no-op once brew tracks them
+brew.adopt = true                 # AIDEV: one-time takeover of hand-installed apps; no-op once brew tracks them
 mise_shell_activate.bash = true
 mise_shell_activate.fish = "auto"
 mise_shell_activate.zsh = true
@@ -60,7 +65,7 @@ fontconfig = "latest"
 git = "latest"
 gnupg = "latest"
 imagemagick = "latest"
-less = "latest"  # default macOS pager is missing flags my git pager uses
+less = "latest"                                           # default macOS pager is missing flags my git pager uses
 mas = "latest"
 tree = "latest"
 watch = "latest"
@@ -74,13 +79,13 @@ watch = "latest"
 "brew-cask:logi-options+" = "latest"
 "brew-cask:slack" = "latest"
 
-"mas:1440147259" = "latest"  # AdGuard for Safari
+"mas:1440147259" = "latest" # AdGuard for Safari
 "mas:288545208" = "latest"  # Instapaper
 "mas:361285480" = "latest"  # Keynote
 "mas:361304891" = "latest"  # Numbers
 "mas:361309726" = "latest"  # Pages
-"mas:1661093205" = "latest"  # SocialFocus
-"mas:6502835663" = "latest"  # Proton Pass for Safari
+"mas:1661093205" = "latest" # SocialFocus
+"mas:6502835663" = "latest" # Proton Pass for Safari
 
 # mise is not on the PATH by default. fish gets its own config but bash and zsh need help
 [bootstrap.files."~/.bash_profile"]
@@ -121,7 +126,7 @@ run = [
 ]
 
 [dotfile_groups.home]
-root = "."  # makes everything relative to settings.dotfiles.root. Otherwise would be relative to this file
+root = "."       # makes everything relative to settings.dotfiles.root. Otherwise would be relative to this file
 exclude = ["/*"]
 
 [dotfile_groups.home.entries]
@@ -141,7 +146,7 @@ exclude = ["/*"]
 # pi
 "~/.pi/agent/AGENTS.md" = { source = "agents/AGENTS.md", mode = "symlink" }
 "~/.pi/agent/extensions/tiers.ts" = { source = "agents/pi/tiers-extension.ts", mode = "symlink" }
-"~/.pi/agent/tiers.json" = { source = "agents/pi/tiers.json", mode = "copy" }  # private machine config may overwrite it
+"~/.pi/agent/tiers.json" = { source = "agents/pi/tiers.json", mode = "copy" }                     # private machine config may overwrite it
 
 # claude code
 "~/.claude/CLAUDE.md" = { source = "agents/AGENTS.md", mode = "symlink" }
@@ -164,7 +169,7 @@ idiomatic_version_file_enable_tools = [
   "rust",
   "terraform",
   "yarn",
-]  # https://mise.jdx.dev/configuration/settings.html#idiomatic_version_file_enable_tools
+] # https://mise.jdx.dev/configuration/settings.html#idiomatic_version_file_enable_tools
 python.uv_venv_auto = true
 skills.auto_sync = true
 skills.prune = true
@@ -172,82 +177,296 @@ upgrade.auto_prune = true
 upgrade.prune_after = "2d"
 
 ####
-# Tasks; `mise bootstrap` runs `bootstrap` after everything above
+# Tasks: each manager has <manager>:install, :update, :cleanup, and :sync, and a manager with parts runs them as
+# <manager>:<sub-manager>:<action>. The top-level install, update, cleanup, and sync run every manager's task by
+# wildcard, so a new manager only needs its four tasks. Update and cleanup
+# depend on their install; cleanup also waits for its update when both run, so unused versions left by an update
+# are cleaned too. Cleanup previews unless given --apply. `mise bootstrap` runs `bootstrap` after everything above
 ####
 
 [tasks.bootstrap]
-depends = ["packages", "gh", "nvim", "pi"]
+run = [{ task = "sync" }]
 
-# AIDEV: `mise bootstrap` only installs missing packages; this upgrades installed ones. --yes is safe because the
-# bootstrap task only prints commands under `mise bootstrap --dry-run`
-[tasks.packages]
-description = "Upgrade installed packages, casks, App Store apps, and MacPorts ports"
-run = "mise bootstrap packages upgrade --yes"
-interactive = true  # mas and port upgrades prompt for sudo
+[tasks.sync]
+description = "Install, update, then preview cleanup for every manager; --apply removes unmanaged items"
+usage = "{{ vars._apply }}"
+depends = ["*:sync {% if usage.apply %}--apply{% endif %}"]
+
+[tasks.install]
+description = "Install everything the config declares"
+depends = ["*:install"]
 
 [tasks.update]
-description = "Upgrade system packages and tools"
-depends = ["packages"]
-run = ["mise upgrade", "mise prune --yes"]
-interactive = true
+description = "Update everything to the newest version"
+depends = ["*:update"]
 
 [tasks.cleanup]
-description = "Preview removing packages no config declares; --apply removes them"
-usage = 'flag "--apply" help="Remove packages instead of previewing"'
-run = """
-if [ "${usage_apply:-}" = true ]; then mode=; else mode=--dry-run; fi
-mise bootstrap packages prune --manager brew-cask $mode
-mise bootstrap packages prune --manager brew $mode
-"""
+description = "Preview removing what no config declares; --apply removes it"
+usage = "{{ vars._apply }}"
+depends = ["*:cleanup {% if usage.apply %}--apply{% endif %}"]
+
+# mise itself
+[tasks."mise:install"]
+run = "true" # ./bootstrap installs mise
+
+[tasks."mise:update"]
+run = "mise self-update --yes"
+depends = ["mise:install"]
+
+[tasks."mise:cleanup"]
+usage = "{{ vars._apply }}"
+depends = ["mise:install"]
+wait_for = ["mise:update"]
+run = "true"                # nothing to remove
+
+[tasks."mise:sync"]
+extends = "sync"
+vars.manager = "mise"
+
+# mise tools
+[tasks."tools:install"]
+run = "mise install"
+
+[tasks."tools:update"]
+run = "mise upgrade"
+depends = ["tools:install"]
+
+[tasks."tools:cleanup"]
+usage = "{{ vars._apply }}"
+depends = ["tools:install"]
+wait_for = ["tools:update"]
+run = "mise prune {% if usage.apply %}--yes{% else %}--dry-run{% endif %}"
+
+[tasks."tools:sync"]
+extends = "sync"
+vars.manager = "tools"
+
+# packages: Homebrew formulae and casks, App Store apps, and MacPorts on Intel
+[tasks."packages:install"]
+run = "mise bootstrap packages apply --yes"
+interactive = true                          # mas and port prompt for sudo
+
+[tasks."packages:update"]
+run = "mise bootstrap packages upgrade --yes"
+depends = ["packages:install"]
 interactive = true
 
-[tasks.gh]
-run = [
-  "gh auth status",
-  """
+# packages:cleanup runs one sub-task per package manager, so a platform config can add its own; MacPorts comes from
+# config.macos-x64.toml
+[tasks."packages:cleanup"]
+usage = "{{ vars._apply }}"
+depends = ["packages:*:cleanup {% if usage.apply %}--apply{% endif %}"]
+
+[tasks."packages:sync"]
+extends = "sync"
+vars.manager = "packages"
+
+[tasks."packages:brew:cleanup"]
+hide = true                                                                                                  # run by packages:cleanup
+usage = "{{ vars._apply }}"
+depends = ["packages:install"]
+wait_for = ["packages:update"]
+skip_if = 'test "$(uname -m)" != arm64'                                                                      # mise's brew manager only runs on Apple Silicon
+run = "mise bootstrap packages prune --manager brew {% if usage.apply %}--yes{% else %}--dry-run{% endif %}"
+interactive = true
+
+[tasks."packages:brew-cask:cleanup"]
+hide = true                                                                                                       # run by packages:cleanup
+usage = "{{ vars._apply }}"
+depends = ["packages:install"]
+wait_for = ["packages:update"]
+run = "mise bootstrap packages prune --manager brew-cask {% if usage.apply %}--yes{% else %}--dry-run{% endif %}"
+interactive = true
+
+[tasks."packages:mas:cleanup"]
+hide = true                                                                                                                              # run by packages:cleanup
+extends = "prune"
+depends = ["packages:install"]
+wait_for = ["packages:update"]
+vars.what = "App Store app"
+vars.installed = """mas list | awk '{ id = $1; $1 = ""; sub(/^ +/, ""); print id "\t" $0 }' """
+vars.declared = '''mise bootstrap packages status --json | jq -r '.mas.packages[]? | select(.desired_state == "present") | .package' '''
+vars.remove = '''sudo mas uninstall "$1"'''
+interactive = true                                                                                                                       # sudo prompt
+
+# gh extensions
+# AIDEV: `gh auth token` only reads the stored token, so it fails when logged out but not when offline, unlike
+# `gh auth status`. Logging in is only offered when no token exists; offline, the install fails at the next step
+[tasks."gh:install"]
+interactive = true # gh auth login prompts and opens a browser
+run = ["gh auth token >/dev/null 2>&1 || gh auth login", """
     for ext in {{ vars._gh_extensions }}; do
         gh extension install "$ext"
     done
-    """,
-  "gh extension upgrade --all"
+    """]
+
+[tasks."gh:update"]
+run = "gh extension upgrade --all"
+depends = ["gh:install"]
+
+[tasks."gh:cleanup"]
+extends = "prune"
+depends = ["gh:install"]
+wait_for = ["gh:update"]
+vars.what = "gh extension"
+vars.installed = "gh extension list | cut -f2"
+vars.declared = '''printf '%s\n' {{ vars._gh_extensions }}'''
+vars.remove = '''gh extension remove "$1"'''
+
+[tasks."gh:sync"]
+extends = "sync"
+vars.manager = "gh"
+
+# Neovim: Lazy plugins, then the treesitter parsers listed in config/nvim/lua/plugins/treesitter.lua
+[tasks."nvim:install"]
+depends = ["nvim:*:install"]
+
+[tasks."nvim:update"]
+depends = ["nvim:*:update"]
+
+[tasks."nvim:cleanup"]
+usage = "{{ vars._apply }}"
+depends = ["nvim:*:cleanup {% if usage.apply %}--apply{% endif %}"]
+
+[tasks."nvim:sync"]
+usage = "{{ vars._apply }}"
+depends = ["nvim:*:sync {% if usage.apply %}--apply{% endif %}"]
+
+[tasks."nvim:plugins:install"]
+run = "nvim --headless +'Lazy! install' +'qa!'"
+depends = ["tools:install"]
+
+[tasks."nvim:plugins:update"]
+run = "nvim --headless +'Lazy! update' +'qa!'"
+depends = ["nvim:plugins:install"]
+
+[tasks."nvim:plugins:cleanup"]
+usage = "{{ vars._apply }}"
+depends = ["nvim:plugins:install"]
+wait_for = ["nvim:plugins:update"]
+run = '''
+    if [ "${usage_apply:-}" = true ]; then
+        nvim --headless +'Lazy! clean' +'qa!'
+    else
+        nvim --headless \
+            +'lua for _, p in ipairs(require("lazy.core.config").to_clean) do io.stdout:write("undeclared nvim plugin: " .. p.name .. "\n") end' \
+            +'qa!'
+    fi
+    '''
+
+# AIDEV: Lazy's own sync removes plugins as it goes, so it only runs with --apply; without, this falls back to install,
+# update, and the cleanup preview. Empty depends entries are ignored
+[tasks."nvim:plugins:sync"]
+usage = "{{ vars._apply }}"
+depends = [
+  "nvim:plugins:install",
+  "{% if not usage.apply %}nvim:plugins:update{% endif %}",
+  "{% if not usage.apply %}nvim:plugins:cleanup{% endif %}",
 ]
+run = '''
+    if [ "${usage_apply:-}" = true ]; then
+        nvim --headless +'Lazy! sync' +'qa!'
+    fi
+    '''
 
-[tasks.nvim]
-depends = ["nvim:plugins", "nvim:treesitter"]
-
-[tasks."nvim:plugins"]
-sources = ["{{ vars._dotfiles }}/config/nvim/lua/plugins/init.lua"]
-run = "nvim --headless +'Lazy! sync' +'qa!'"
-
-[tasks."nvim:treesitter"]
-run = """
+[tasks."nvim:treesitter:install"]
+run = '''
   nvim --headless \
-  +'lua require("nvim-treesitter").install(
-      require("plugins.treesitter").parsers,
-      { force = false, summary = true, }
-    ):wait(600000)' \
-  +'lua require("nvim-treesitter").update(
-      require("plugins.treesitter").parsers,
-      { force = false, summary = true, }
-    ):wait(600000)' \
+  +'lua require("nvim-treesitter").install(require("plugins.treesitter").parsers, { summary = true }):wait(600000)' \
   +'qa!'
-"""
-depends = ["nvim:plugins"]
+'''
+depends = ["nvim:plugins:install"]
+wait_for = [
+  "nvim:plugins:update",
+  "nvim:plugins:sync",
+] # parsers build with nvim-treesitter, which these update
 
-[tasks.pi]
-depends = ["pi:install", "pi:update"]
+[tasks."nvim:treesitter:update"]
+run = '''
+  nvim --headless \
+  +'lua require("nvim-treesitter").update(require("plugins.treesitter").parsers, { summary = true }):wait(600000)' \
+  +'qa!'
+'''
+depends = ["nvim:treesitter:install"]
 
+# AIDEV: declared includes the parsers a listed parser requires, such as ecma and jsx for javascript; one level deep,
+# which covers every parser listed today
+[tasks."nvim:treesitter:cleanup"]
+extends = "prune"
+depends = ["nvim:treesitter:install"]
+wait_for = ["nvim:treesitter:update"]
+vars.what = "treesitter parser"
+vars.installed = '''nvim --headless +'lua io.stdout:write(table.concat(require("nvim-treesitter").get_installed(), "\n") .. "\n")' +'qa!' '''
+vars.declared = '''nvim --headless +'lua local p = require("nvim-treesitter.parsers"); for _, n in ipairs(require("plugins.treesitter").parsers) do io.stdout:write(n .. "\n"); for _, r in ipairs((p[n] or {}).requires or {}) do io.stdout:write(r .. "\n") end end' +'qa!' '''
+vars.remove = '''nvim --headless +"lua require('nvim-treesitter').uninstall({ '$1' }):wait(600000)" +'qa!' '''
+
+[tasks."nvim:treesitter:sync"]
+extends = "sync"
+vars.manager = "nvim:treesitter"
+
+# pi extensions
 [tasks."pi:install"]
-sources = ["{{ vars._dotfiles }}/agents/pi/settings.json"]
 run = """
     for repo in {{ vars._pi_plugins }}; do
         package="ssh://git@github.com/$repo"
-        if ! pi list | egrep -q "^[[:space:]]+${package}\\$"; then
+        if ! pi list | grep -qE "^[[:space:]]+${package}\\$"; then
             pi install "$package"
         fi
     done
     """
+depends = ["tools:install"]
 
 [tasks."pi:update"]
 run = ["pi update --extensions", "pi update --models"]
 depends = ["pi:install"]
+
+[tasks."pi:cleanup"]
+extends = "prune"
+depends = ["pi:install"]
+wait_for = ["pi:update"]
+vars.what = "pi extension"
+vars.installed = '''pi list | sed -nE 's/^[[:space:]]+([a-z]+:[^[:space:]]+)$/\1/p' '''
+vars.declared = '''for r in {{ vars._pi_plugins }}; do echo "ssh://git@github.com/$r"; done'''
+vars.remove = '''pi remove "$1"'''
+
+[tasks."pi:sync"]
+extends = "sync"
+vars.manager = "pi"
+
+# AIDEV: generic cleanup for managers without one. A task extends this and sets vars: `what` names the items for the
+# output; `installed` and `declared` are shell commands printing one name per line (an installed line may add a tab
+# and a label); `remove` removes the name in $1. Vars are pasted in as code. An empty declared list is refused, so a
+# failing command cannot remove everything. Templates cannot set `interactive`; a task whose remove prompts sets it
+[task_templates.prune]
+usage = "{{ vars._apply }}"
+run = '''
+declared=$({{ vars.declared }})
+if [ -z "$declared" ]; then
+    echo "no declared {{ vars.what }}s, refusing to prune" >&2
+    exit 1
+fi
+installed=$({{ vars.installed }})
+tab=$(printf '\t')
+printf '%s\n' "$installed" | while IFS= read -r line; do
+    name=${line%%"$tab"*}
+    if [ -z "$name" ] || printf '%s\n' "$declared" | grep -qxF -- "$name"; then
+        continue
+    fi
+    echo "undeclared {{ vars.what }}: $(printf '%s' "$line" | tr '\t' ' ')"
+    if [ "${usage_apply:-}" = true ]; then
+        set -- "$name"
+        {{ vars.remove }} </dev/null
+    fi
+done
+'''
+
+# AIDEV: a manager without a built-in sync extends this and sets vars.manager. The order comes from the manager's own
+# tasks: update and cleanup depend on install, and cleanup waits for update. These are depends rather than run steps,
+# so a task several managers share, such as tools:install, runs once. A template's depends is dropped when the task
+# sets its own, so a task extending this must not
+[task_templates.sync]
+usage = "{{ vars._apply }}"
+depends = [
+  "{{ vars.manager }}:update",
+  "{{ vars.manager }}:cleanup {% if usage.apply %}--apply{% endif %}",
+]

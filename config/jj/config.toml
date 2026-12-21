@@ -16,12 +16,12 @@ enabled-branches = ["glob:*"]
 
 [revset-aliases]
 # Closest revision that is mutable, described and either non-empty or a merge
-'closest_pushable(to)' = '''
+"closest_pushable(to)" = '''
   heads(::to & mutable() & ~description(exact:"") & (~empty() | merges()))
 '''
 
 [revsets]
-bookmark-advance-to = 'closest_pushable(@)'
+bookmark-advance-to = "closest_pushable(@)"
 
 [aliases]
 pull = ["util", "exec", "--", "bash", "-c", "jj fetch && jj mergein", ""]

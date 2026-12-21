@@ -15,7 +15,6 @@ imagemagick = { names = { macports = "ImageMagick7" } }  # MacPorts "ImageMagick
 mas = { version = "latest", os = "macos/arm64" }  # MacPorts mas needs full Xcode; the pre-packages hook installs it instead
 
 [bootstrap.hooks.pre-packages]
-description = "Install MacPorts and the mas CLI"
 run = [
   """
     if [ -e /opt/local/bin/port ]; then

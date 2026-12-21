@@ -4,9 +4,12 @@ min_version = "2026.12.8"
 [vars]
 _dotfiles = "{{ config_source | canonicalize | dirname | dirname | dirname }}"
 _path = "$HOME/.bin:$HOME/.local/bin:/opt/homebrew/bin:/opt/homebrew/sbin:/opt/local/bin:/opt/local/sbin"
-_prefix = "{{ system_brew_prefix }}"                                                                      # config.macos-x64.toml overrides it for macports
+_prefix = "{{ system_brew_prefix }}"  # config.macos-x64.toml overrides it for macports
 _gh_extensions = "swanysimon/gh-workspace"
 _pi_plugins = "earendil-works/pi-claude-code tintinweb/pi-subagents"
+# sets $tracked to the repo's tracked files, one per line, from jj or git, whichever manages the checkout, and fails
+# the task in neither. Untracked and ignored files are left out, so app state in linked folders is never formatted
+_tracked_files = 'tracked=$(jj file list --no-pager 2>/dev/null || git ls-files) || { echo "not a jj or git checkout" >&2; exit 1; }'
 # the --apply flag every cleanup and sync task takes: `usage = "{{ vars._apply }}"`
 _apply = '''
 include file="{{ mise_config_dir }}/apply.usage.kdl"
@@ -23,6 +26,7 @@ node = "lts"
 # general utilities
 bat = "latest"
 delta = "latest"
+fd = "latest"
 fzf = "latest"
 gh = "latest"
 "github:protonpass/pass-cli" = { version = "latest", bin = "pass-cli" }
@@ -47,7 +51,7 @@ shfmt = "latest"
 tombi = "latest"
 
 [bootstrap]
-brew.adopt = true                 # AIDEV: one-time takeover of hand-installed apps; no-op once brew tracks them
+brew.adopt = true  # AIDEV: one-time takeover of hand-installed apps; no-op once brew tracks them
 mise_shell_activate.bash = true
 mise_shell_activate.fish = "auto"
 mise_shell_activate.zsh = true
@@ -65,7 +69,7 @@ fontconfig = "latest"
 git = "latest"
 gnupg = "latest"
 imagemagick = "latest"
-less = "latest"                                           # default macOS pager is missing flags my git pager uses
+less = "latest"  # default macOS pager is missing flags my git pager uses
 mas = "latest"
 tree = "latest"
 watch = "latest"
@@ -79,13 +83,13 @@ watch = "latest"
 "brew-cask:logi-options+" = "latest"
 "brew-cask:slack" = "latest"
 
-"mas:1440147259" = "latest" # AdGuard for Safari
+"mas:1440147259" = "latest"  # AdGuard for Safari
 "mas:288545208" = "latest"  # Instapaper
 "mas:361285480" = "latest"  # Keynote
 "mas:361304891" = "latest"  # Numbers
 "mas:361309726" = "latest"  # Pages
-"mas:1661093205" = "latest" # SocialFocus
-"mas:6502835663" = "latest" # Proton Pass for Safari
+"mas:1661093205" = "latest"  # SocialFocus
+"mas:6502835663" = "latest"  # Proton Pass for Safari
 
 # mise is not on the PATH by default. fish gets its own config but bash and zsh need help
 [bootstrap.files."~/.bash_profile"]
@@ -119,14 +123,13 @@ block = """
 """
 
 [bootstrap.hooks.post-dotfiles]
-description = "Merge agent settings"
 run = [
   "fish -c 'merge_json_settings {{ vars._dotfiles }}/agents/claude/settings.json ~/.claude/settings.json permissions.allow permissions.deny'",
   "fish -c 'merge_json_settings {{ vars._dotfiles }}/agents/pi/settings.json ~/.pi/agent/settings.json packages'",
 ]
 
 [dotfile_groups.home]
-root = "."       # makes everything relative to settings.dotfiles.root. Otherwise would be relative to this file
+root = "."  # makes everything relative to settings.dotfiles.root. Otherwise would be relative to this file
 exclude = ["/*"]
 
 [dotfile_groups.home.entries]
@@ -144,12 +147,12 @@ exclude = ["/*"]
 "~/.agents/skills/*" = { source = "agents/skills/*", mode = "symlink" }
 
 # pi
-"~/.pi/agent/AGENTS.md" = { source = "agents/AGENTS.md", mode = "symlink" }
+"~/.pi/agent/AGENTS.md" = { source = "agents/AGENTS.global.md", mode = "symlink" }
 "~/.pi/agent/extensions/tiers.ts" = { source = "agents/pi/tiers-extension.ts", mode = "symlink" }
-"~/.pi/agent/tiers.json" = { source = "agents/pi/tiers.json", mode = "copy" }                     # private machine config may overwrite it
+"~/.pi/agent/tiers.json" = { source = "agents/pi/tiers.json", mode = "copy" }  # private machine config may overwrite it
 
 # claude code
-"~/.claude/CLAUDE.md" = { source = "agents/AGENTS.md", mode = "symlink" }
+"~/.claude/CLAUDE.md" = { source = "agents/AGENTS.global.md", mode = "symlink" }
 "~/.claude/skills/*" = { source = "agents/skills/*", mode = "symlink" }
 "~/.claude/statusline-command.fish" = { source = "agents/claude/statusline-command.fish", mode = "symlink" }
 
@@ -169,45 +172,133 @@ idiomatic_version_file_enable_tools = [
   "rust",
   "terraform",
   "yarn",
-] # https://mise.jdx.dev/configuration/settings.html#idiomatic_version_file_enable_tools
+]  # https://mise.jdx.dev/configuration/settings.html#idiomatic_version_file_enable_tools
+
 python.uv_venv_auto = true
 skills.auto_sync = true
 skills.prune = true
+task.output = "summary"
 upgrade.auto_prune = true
 upgrade.prune_after = "2d"
 
 ####
-# Tasks: each manager has <manager>:install, :update, :cleanup, and :sync, and a manager with parts runs them as
-# <manager>:<sub-manager>:<action>. The top-level install, update, cleanup, and sync run every manager's task by
-# wildcard, so a new manager only needs its four tasks. Update and cleanup
-# depend on their install; cleanup also waits for its update when both run, so unused versions left by an update
-# are cleaned too. Cleanup previews unless given --apply. `mise bootstrap` runs `bootstrap` after everything above
+# Formatting tasks
+####
+
+[tasks.lint]
+depends = ["format", "check"]
+
+[tasks.format]
+depends = "*:format"
+
+[tasks.check]
+depends = "*:check"
+
+[tasks."fish:format"]
+run = "fd -e fish -X fish_indent -w"
+dir = "{{ vars._dotfiles }}"
+sources = "**/*.fish"
+
+[tasks."fish:check"]
+run = "fd -e fish -x fish --no-execute"
+dir = "{{ vars._dotfiles }}"
+wait_for = "fish:format"
+sources = "**/*.fish"
+
+[tasks."markdown:format"]
+run = "mdlint format"
+dir = "{{ vars._dotfiles }}"
+sources = "**/*.md"
+
+[tasks."markdown:check"]
+run = "mdlint check"
+dir = "{{ vars._dotfiles }}"
+wait_for = "markdown:format"
+sources = "**/*.md"
+tags = "lint"
+
+[tasks."shell:format"]
+run = "shfmt -w -i 4 -ci ."
+dir = "{{ vars._dotfiles }}"
+
+[tasks."shell:check"]
+run = "fd -t f -X shfmt -f=0 | xargs -0 shellcheck"
+dir = "{{ vars._dotfiles }}"
+wait_for = "shell:format"
+
+[tasks."toml:mise:format"]
+hide = true
+run = """
+for f in {{ task_source_files() | join(sep=" ") }}; do
+  out=$(mise fmt --stdin <"$f")
+  [[ "$out" == "$(cat "$f")" ]] || printf '%s\n' "$out" >"$f"
+done
+"""
+dir = "{{ vars._dotfiles }}/config/mise"
+sources = "**/config*.toml"
+
+[tasks."toml:format"]
+depends = "toml:mise:format"
+run = "tombi format"
+dir = "{{ vars._dotfiles }}"
+sources = "**/*.toml"
+
+[tasks."toml:check"]
+run = "tombi check"
+dir = "{{ vars._dotfiles }}"
+wait_for = "toml:format"
+sources = "**/*.toml"
+
+[tasks."json:format"]
+run = "fd -e json -X nvim --headless +\"lua require('lsp_lint')\" -- format"
+dir = "{{ vars._dotfiles }}"
+sources = "**/*.json"
+
+[tasks."json:check"]
+run = "fd -e json -X nvim --headless +\"lua require('lsp_lint')\" -- check"
+dir = "{{ vars._dotfiles }}"
+wait_for = "json:format"
+sources = "**/*.json"
+
+[tasks."yaml:format"]
+run = "fd -e yml -e yaml -X nvim --headless +\"lua require('lsp_lint')\" -- format"
+dir = "{{ vars._dotfiles }}"
+sources = ["**/*.yaml", "**/*.yml"]
+
+[tasks."yaml:check"]
+run = "fd -e yml -e yaml -X nvim --headless +\"lua require('lsp_lint')\" -- check"
+dir = "{{ vars._dotfiles }}"
+wait_for = "yaml:format"
+sources = ["**/*.yaml", "**/*.yml"]
+
+####
+# Package manager tasks
+# Each manager has <manager>:install, :update, :cleanup, and :sync, and a manager with parts runs
+# them as <manager>:<sub-manager>:<action>. Update and cleanup depend on install; cleanup waits for
+# its update when both run, so unused versions left by an update are cleaned too. Cleanup previews
+# unless given --apply. `mise bootstrap` runs `bootstrap` after everything above
 ####
 
 [tasks.bootstrap]
 run = [{ task = "sync" }]
 
 [tasks.sync]
-description = "Install, update, then preview cleanup for every manager; --apply removes unmanaged items"
 usage = "{{ vars._apply }}"
 depends = ["*:sync {% if usage.apply %}--apply{% endif %}"]
 
 [tasks.install]
-description = "Install everything the config declares"
 depends = ["*:install"]
 
 [tasks.update]
-description = "Update everything to the newest version"
 depends = ["*:update"]
 
 [tasks.cleanup]
-description = "Preview removing what no config declares; --apply removes it"
 usage = "{{ vars._apply }}"
 depends = ["*:cleanup {% if usage.apply %}--apply{% endif %}"]
 
 # mise itself
 [tasks."mise:install"]
-run = "true" # ./bootstrap installs mise
+run = "true"  # ./bootstrap installs mise
 
 [tasks."mise:update"]
 run = "mise self-update --yes"
@@ -217,7 +308,7 @@ depends = ["mise:install"]
 usage = "{{ vars._apply }}"
 depends = ["mise:install"]
 wait_for = ["mise:update"]
-run = "true"                # nothing to remove
+run = "true"  # nothing to remove
 
 [tasks."mise:sync"]
 extends = "sync"
@@ -244,7 +335,7 @@ vars.manager = "tools"
 # packages: Homebrew formulae and casks, App Store apps, and MacPorts on Intel
 [tasks."packages:install"]
 run = "mise bootstrap packages apply --yes"
-interactive = true                          # mas and port prompt for sudo
+interactive = true  # mas and port prompt for sudo
 
 [tasks."packages:update"]
 run = "mise bootstrap packages upgrade --yes"
@@ -262,16 +353,16 @@ extends = "sync"
 vars.manager = "packages"
 
 [tasks."packages:brew:cleanup"]
-hide = true                                                                                                  # run by packages:cleanup
+hide = true  # run by packages:cleanup
 usage = "{{ vars._apply }}"
 depends = ["packages:install"]
 wait_for = ["packages:update"]
-skip_if = 'test "$(uname -m)" != arm64'                                                                      # mise's brew manager only runs on Apple Silicon
+skip_if = 'test "$(uname -m)" != arm64'  # mise's brew manager only runs on Apple Silicon
 run = "mise bootstrap packages prune --manager brew {% if usage.apply %}--yes{% else %}--dry-run{% endif %}"
 interactive = true
 
 [tasks."packages:brew-cask:cleanup"]
-hide = true                                                                                                       # run by packages:cleanup
+hide = true  # run by packages:cleanup
 usage = "{{ vars._apply }}"
 depends = ["packages:install"]
 wait_for = ["packages:update"]
@@ -279,7 +370,7 @@ run = "mise bootstrap packages prune --manager brew-cask {% if usage.apply %}--y
 interactive = true
 
 [tasks."packages:mas:cleanup"]
-hide = true                                                                                                                              # run by packages:cleanup
+hide = true  # run by packages:cleanup
 extends = "prune"
 depends = ["packages:install"]
 wait_for = ["packages:update"]
@@ -287,18 +378,21 @@ vars.what = "App Store app"
 vars.installed = """mas list | awk '{ id = $1; $1 = ""; sub(/^ +/, ""); print id "\t" $0 }' """
 vars.declared = '''mise bootstrap packages status --json | jq -r '.mas.packages[]? | select(.desired_state == "present") | .package' '''
 vars.remove = '''sudo mas uninstall "$1"'''
-interactive = true                                                                                                                       # sudo prompt
+interactive = true  # sudo prompt
 
 # gh extensions
 # AIDEV: `gh auth token` only reads the stored token, so it fails when logged out but not when offline, unlike
 # `gh auth status`. Logging in is only offered when no token exists; offline, the install fails at the next step
 [tasks."gh:install"]
-interactive = true # gh auth login prompts and opens a browser
-run = ["gh auth token >/dev/null 2>&1 || gh auth login", """
+interactive = true  # gh auth login prompts and opens a browser
+run = [
+  "gh auth token >/dev/null 2>&1 || gh auth login",
+  """
     for ext in {{ vars._gh_extensions }}; do
         gh extension install "$ext"
     done
-    """]
+  """
+]
 
 [tasks."gh:update"]
 run = "gh extension upgrade --all"
@@ -379,7 +473,7 @@ depends = ["nvim:plugins:install"]
 wait_for = [
   "nvim:plugins:update",
   "nvim:plugins:sync",
-] # parsers build with nvim-treesitter, which these update
+]  # parsers build with nvim-treesitter, which these update
 
 [tasks."nvim:treesitter:update"]
 run = '''
@@ -426,7 +520,7 @@ depends = ["pi:install"]
 wait_for = ["pi:update"]
 vars.what = "pi extension"
 vars.installed = '''pi list | sed -nE 's/^[[:space:]]+([a-z]+:[^[:space:]]+)$/\1/p' '''
-vars.declared = '''for r in {{ vars._pi_plugins }}; do echo "ssh://git@github.com/$r"; done'''
+vars.declared = '''for r in {{ vars._pi_plugins }}; do echo "ssh://git@github.com/$$r"; done'''
 vars.remove = '''pi remove "$1"'''
 
 [tasks."pi:sync"]

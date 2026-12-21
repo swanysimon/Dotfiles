@@ -1,6 +1,7 @@
 # Simon's Dotfiles
 
-**Do not blindly copy-paste from this repository! I break things all the time.**
+**Do not blindly copy-paste from this repository! I break things all the time.** End of 2026 example: full switch from
+Brewfile to mise-en-place for package management to better support my old Intel MacBook Pro.
 
 - [GitLab](https://gitlab.com/swanysimon/dotfiles)
 
@@ -8,8 +9,8 @@
 
 ## Philosophy
 
-- One tool sets up the machine. [mise](https://mise.jdx.dev) installs tools, packages, and apps, links the dotfiles,
-  and applies macOS defaults. A single script exists only to get mise onto a new machine.
+- One tool sets up the machine. [mise](https://mise.jdx.dev) installs tools, packages, and apps, links the dotfiles, and
+  applies macOS defaults. A single script exists only to get mise onto a new machine: [./bootstrap](./bootstrap).
 - Everything is declared and safe to re-run. Change the config, run `mise bootstrap` again.
 - Each tool is configured in one place, and linked into place rather than copied.
 - Private configuration stays private. A work or personal machine layers its own config on top of this repository
@@ -50,8 +51,8 @@
    echo 'env = ["personal"]' > config/mise/miserc.local.toml
    ```
 
-6. Private or work machine only: clone the private configuration, then link its mise config in. The link is
-   gitignored, and mise loads it on top of this repository's config
+6. Private or work machine only: clone the private configuration, then link its mise config in. The link is gitignored,
+   and mise loads it on top of this repository's config
 
    ```bash
    ln -s ~/path/to/private-dotfiles/mise.toml config/mise/mise.local.toml

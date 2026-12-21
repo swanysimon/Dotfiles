@@ -13,7 +13,6 @@ function fish_prompt
     echo -ns (set_color normal) " "
 end
 
-
 function jj_fish_prompt
     # Renders: <bookmark>[+N] [⇡a⇣b|⊘] <@ change id><state>
     #   bookmark  nearest local bookmark in ::@ ("??" if conflicted)
@@ -61,7 +60,6 @@ function jj_fish_prompt
     end
     echo -ns (set_color brblack) $at (set_color normal)
 end
-
 
 function git_fish_prompt
     # When not in a git repository, don't change anything
@@ -130,7 +128,7 @@ function git_fish_prompt
         set -l git_commits_ahead (echo $git_commit_count | cut -f 1)
         [ $git_commits_ahead -gt 0 ]; and echo "↑"$git_commits_ahead
     )
-    if [ $git_current_branch != "rebasing" ]; and [ $git_current_branch != "detached" ]
+    if [ $git_current_branch != rebasing ]; and [ $git_current_branch != detached ]
         set -l git_remote_name (git config branch.$git_current_branch.remote)
         if [ $git_upstream_branch = $git_remote_name"/"$git_current_branch ]
             set -f git_is_tracking_same_named_branch true

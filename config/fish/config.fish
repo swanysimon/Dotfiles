@@ -2,7 +2,7 @@ set -U fish_greeting ""
 
 fish_add_path \
     # intended for these dotfiles bin/ directory
-    ~/.bin  \
+    ~/.bin \
     ~/.local/bin \
     /opt/homebrew/bin \
     /opt/homebrew/sbin \
@@ -22,7 +22,6 @@ end
 
 mkdir -p $CODEDIR
 
-
 # >>> mise:activate >>> managed by mise — do not edit between markers
 if status is-interactive
     mise activate fish | source
@@ -30,7 +29,6 @@ else
     mise activate fish --shims | source
 end
 # <<< mise:activate <<<
-
 
 if status is-interactive
     set_if_absent EDITOR nvim

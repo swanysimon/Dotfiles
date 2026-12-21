@@ -284,9 +284,23 @@ local colorscheme_specs = vim.iter(colorschemes):map(
 -- Install plugins
 ----
 
+-- Headless runs (format tasks, `Lazy! sync`) only need the language servers; everything else is for the editor.
+-- lazy.nvim keeps a plugin installed when its `cond` is false, so syncing from a headless run removes nothing
+local headless = #vim.api.nvim_list_uis() == 0
+local headless_plugins = {
+  ["lazy.nvim"] = true,
+  ["mason.nvim"] = true,
+  ["nvim-lspconfig"] = true,
+  ["nvim-treesitter"] = true,
+  ["schemastore.nvim"] = true,
+}
+
 require("lazy").setup({
   change_detection = { notify = false, },
   checker = { notify = false, },
+  defaults = {
+    cond = function(plugin) return not headless or headless_plugins[plugin.name] == true end,
+  },
   install = { colorscheme = { active_colorscheme, }, },
   lockfile = lazyroot .. "/lazy-lock.json",
   spec = { colorscheme_specs, plugins, }

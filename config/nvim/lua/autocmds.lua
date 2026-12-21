@@ -13,6 +13,7 @@ vim.api.nvim_create_autocmd(
       "json",
       "lua",
       "terraform",
+      "toml",
       "typescript",
       "typescriptreact",
       "yaml",
@@ -74,7 +75,7 @@ vim.api.nvim_create_autocmd(
   {
     group = augroup("highlight_on_yank"),
     callback = function()
-      vim.hl.on_yank()
+      vim.hl.hl_op({ event = "TextYankPost" })
     end,
   }
 )

@@ -33,7 +33,7 @@ vim.lsp.handlers["workspace/applyEdit"] = function(err, result, ctx, config)
   local uris = result and result.edit and affected_uris(result.edit) or {}
   orig_apply_edit(err, result, ctx, config)
   for uri in pairs(uris) do
-    local bufnr = vim.uri_to_bufnr(uri)
+    local bufnr = vim.uri.to_buf(uri)
     if vim.api.nvim_buf_is_loaded(bufnr) and vim.bo[bufnr].modified then
       vim.api.nvim_buf_call(bufnr, function() vim.cmd("write") end)
     end
@@ -43,7 +43,7 @@ end
 
 local function is_cursor_at_definition(definitions, bufnr)
   local current_pos = vim.api.nvim_win_get_cursor(0)
-  local current_uri = vim.uri_from_bufnr(bufnr)
+  local current_uri = vim.uri.from_buf(bufnr)
 
   for _, def in ipairs(definitions) do
     local def_uri = def.uri or def.targetUri
@@ -77,8 +77,8 @@ local dedup = {
   end,
 }
 
-local function definition_or_usages(bufnr)
-  local params = vim.lsp.util.make_position_params()
+local function definition_or_usages(client, bufnr)
+  local params = vim.lsp.util.make_position_params(0, client.offset_encoding)
 
   vim.lsp.buf_request(
     bufnr,
@@ -110,7 +110,7 @@ local function set_lsp_keymaps(client, bufnr)
   map("gt", function() Snacks.picker.lsp_type_definitions(dedup) end)
 
   -- IntelliJ CMD-B style: context-aware definition/usage navigation
-  map("gb", function() definition_or_usages(bufnr) end)
+  map("gb", function() definition_or_usages(client, bufnr) end)
 
   -- documentation
   map("K", vim.lsp.buf.hover)
@@ -203,7 +203,7 @@ vim.lsp.handlers["textDocument/inlayHint"] = function(err, result, ctx, config)
     return
   end
   if result then
-    local bufnr = vim.uri_to_bufnr(ctx.params.textDocument.uri)
+    local bufnr = vim.uri.to_buf(ctx.params.textDocument.uri)
     local line_count = vim.api.nvim_buf_line_count(bufnr)
     result = vim.tbl_filter(function(hint)
       local line = hint.position.line
@@ -224,12 +224,14 @@ vim.api.nvim_create_autocmd(
       local clients = vim.lsp.get_clients({ bufnr = bufnr })
 
       if not vim.iter(clients):find(
+          ---@param client vim.lsp.Client
             function(client) return client:supports_method("textDocument/formatting") end
           ) then
         vim.api.nvim_clear_autocmds({ group = lsp_autoformat_augroup, buffer = bufnr })
       end
 
       if not vim.iter(clients):find(
+          ---@param client vim.lsp.Client
             function(client) return client.server_capabilities.inlayHintProvider ~= nil end
           ) then
         vim.lsp.inlay_hint.enable(false, { bufnr = bufnr, })

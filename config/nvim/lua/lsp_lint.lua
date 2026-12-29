@@ -40,8 +40,8 @@ for _, file in ipairs(files) do
     end
   else
     if not vim.wait(15000, function()
-      return reported
-    end, 10) then
+          return reported
+        end, 10) then
       io.stderr:write(file .. ": language server reported no diagnostics\n")
       failures = failures + 1
     end

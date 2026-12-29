@@ -1,0 +1,13 @@
+{
+  "$schema": "https://raw.githubusercontent.com/LuaLS/vscode-lua/master/setting/schema.json",
+  "runtime.version": "Lua 5.4",
+  "workspace.checkThirdParty": false,
+  "diagnostics.globals": [
+    "hs"
+  ],
+  "format.defaultConfig": {
+    "indent_style": "space",
+    "indent_size": "2",
+    "max_line_length": "120"
+  }
+}

@@ -1,3 +1,22 @@
 {
-    "workspace.checkThirdParty": false
+  "$schema": "https://raw.githubusercontent.com/LuaLS/vscode-lua/master/setting/schema.json",
+  "runtime.version": "LuaJIT",
+  "runtime.path": [
+    "lua/?.lua",
+    "lua/?/init.lua"
+  ],
+  "runtime.pathStrict": true,
+  "workspace.library": [
+    "$VIMRUNTIME",
+    "${3rd}/luv/library"
+  ],
+  "workspace.checkThirdParty": false,
+  "diagnostics.globals": [
+    "Snacks"
+  ],
+  "format.defaultConfig": {
+    "indent_style": "space",
+    "indent_size": "2",
+    "max_line_length": "120"
+  }
 }

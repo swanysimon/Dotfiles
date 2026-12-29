@@ -1,5 +1,6 @@
 local g = vim.g
 local map = vim.keymap.set
+local o = vim.o
 local opt = vim.opt
 
 -- leader
@@ -8,36 +9,36 @@ g.mapleaderlocal = "'"
 
 -- system interactions
 opt.clipboard = { "unnamed", "unnamedplus", }
-opt.swapfile = false
-opt.timeoutlen = 400
-opt.undofile = true
-opt.updatetime = 300
+o.swapfile = false
+o.timeoutlen = 400
+o.undofile = true
+o.updatetime = 300
 
 -- appearance
-opt.colorcolumn = "+1"
-opt.cursorline = true
+o.colorcolumn = "+1"
+o.cursorline = true
 opt.fillchars = { eob = " " } -- disable tildes below last line in buffer
-opt.ignorecase = true
-opt.list = true
-opt.number = true
-opt.termguicolors = true
+o.ignorecase = true
+o.list = true
+o.number = true
+o.termguicolors = true
 
 -- editing
-opt.breakindent = true
-opt.expandtab = true
-opt.foldcolumn = "0"
-opt.foldenable = true
-opt.foldexpr = "v:lua.vim.treesitter.foldexpr()"
-opt.foldlevel = 99
-opt.foldlevelstart = 99
-opt.foldmethod = "expr"
-opt.foldtext = ""
-opt.shiftround = true
-opt.shiftwidth = 4
-opt.tabstop = 4
-opt.smartindent = true
-opt.splitbelow = true
-opt.splitright = true
+o.breakindent = true
+o.expandtab = true
+o.foldcolumn = "0"
+o.foldenable = true
+o.foldexpr = "v:lua.vim.treesitter.foldexpr()"
+o.foldlevel = 99
+o.foldlevelstart = 99
+o.foldmethod = "expr"
+o.foldtext = ""
+o.shiftround = true
+o.shiftwidth = 4
+o.tabstop = 4
+o.smartindent = true
+o.splitbelow = true
+o.splitright = true
 
 -- shortcuts for window navigation
 map("n", "<C-h>", "<C-w>h")
@@ -58,8 +59,8 @@ map("n", "N", "Nzzzv")
 
 -- display diagnostics
 vim.diagnostic.config({
-  virtual_lines    = { severity = { min = "ERROR", }, },
-  virtual_text     = { severity = { min = "INFO", max = "WARN", }, },
+  virtual_lines    = { severity = { min = vim.diagnostic.severity.ERROR, }, },
+  virtual_text     = { severity = { min = vim.diagnostic.severity.INFO, max = vim.diagnostic.severity.WARN, }, },
   severity_sort    = true,
   update_in_insert = false,
 })

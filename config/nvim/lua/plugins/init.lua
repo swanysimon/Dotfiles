@@ -1,3 +1,5 @@
+---@alias Colorscheme { active: boolean, repo: string, setup?: table }
+---@type table<string, Colorscheme>
 local colorschemes = {
   gruvbox = {
     active = false,
@@ -37,7 +39,7 @@ local plugins = {
     "b0o/incline.nvim",
     dependencies = "nvim-tree/nvim-web-devicons",
     event = "VeryLazy",
-    init = function() vim.opt.laststatus = 3 end,
+    init = function() vim.o.laststatus = 3 end,
     opts = {},
   },
 
@@ -51,12 +53,6 @@ local plugins = {
     config = function()
       require("code-preview").setup()
     end,
-  },
-
-  {
-    "folke/lazydev.nvim",
-    ft = "lua",
-    opts = {},
   },
 
   {
@@ -259,15 +255,18 @@ vim.opt.rtp:prepend(lazypath)
 ----
 
 local active_colorscheme = vim.iter(colorschemes):find(
+---@param spec Colorscheme
   function(_, spec) return spec.active end
 )
 if not active_colorscheme then
   error("No active colorscheme found")
 end
-active_colorscheme = active_colorscheme[1]
 
 local colorscheme_specs = vim.iter(colorschemes):map(
+---@param name string
+---@param spec Colorscheme
   function(name, spec)
+    ---@diagnostic disable-next-line: missing-return-value -- map's annotation wants a key and value; totable() needs one
     return {
       spec.repo,
       config = function()

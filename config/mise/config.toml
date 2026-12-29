@@ -46,6 +46,7 @@ pi = "latest"
 "aqua:swanysimon/mdlint" = "latest"
 "npm:vscode-langservers-extracted" = "latest"
 "npm:yaml-language-server" = "latest"
+lua-language-server = "latest"
 shellcheck = "latest"
 shfmt = "latest"
 tombi = "latest"
@@ -250,26 +251,43 @@ wait_for = "toml:format"
 sources = "**/*.toml"
 
 [tasks."json:format"]
-run = "fd -e json -X nvim --headless +\"lua require('lsp_lint')\" -- format"
+run = """fd -e json -X nvim --headless +"lua require('lsp_lint')" -- format"""
 dir = "{{ vars._dotfiles }}"
 sources = "**/*.json"
 
 [tasks."json:check"]
-run = "fd -e json -X nvim --headless +\"lua require('lsp_lint')\" -- check"
+run = """fd -e json -X nvim --headless +"lua require('lsp_lint')" -- check"""
 dir = "{{ vars._dotfiles }}"
 wait_for = "json:format"
 sources = "**/*.json"
 
 [tasks."yaml:format"]
-run = "fd -e yml -e yaml -X nvim --headless +\"lua require('lsp_lint')\" -- format"
+run = """fd -e yml -e yaml -X nvim --headless +"lua require('lsp_lint')" -- format"""
 dir = "{{ vars._dotfiles }}"
 sources = ["**/*.yaml", "**/*.yml"]
 
 [tasks."yaml:check"]
-run = "fd -e yml -e yaml -X nvim --headless +\"lua require('lsp_lint')\" -- check"
+run = """fd -e yml -e yaml -X nvim --headless +"lua require('lsp_lint')" -- check"""
 dir = "{{ vars._dotfiles }}"
 wait_for = "yaml:format"
 sources = ["**/*.yaml", "**/*.yml"]
+
+[tasks."lua:format"]
+run = """fd -e lua -X nvim --headless +"lua require('lsp_lint')" -- format"""
+dir = "{{ vars._dotfiles }}"
+sources = ["**/*.lua", "**/.luarc.json"]
+
+[tasks."lua:check"]
+run = [
+  """
+  export VIMRUNTIME=$(nvim --clean --headless --cmd 'lua io.write(vim.env.VIMRUNTIME)' +qa)
+  lua-language-server --check config/nvim --checklevel=Warning
+  """,
+  "lua-language-server --check hammerspoon --checklevel=Warning",
+]
+dir = "{{ vars._dotfiles }}"
+wait_for = "lua:format"
+sources = ["**/*.lua", "**/.luarc.json"]
 
 ####
 # Package manager tasks

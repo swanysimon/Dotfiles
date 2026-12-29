@@ -1,0 +1,6 @@
+{
+  "openrouter": {
+    "type": "api_key",
+    "key": "!pass-cli item view --vault-name \"API Credentials\" --item-title \"OpenRouter API Key\" --field \"API Key\""
+  }
+}

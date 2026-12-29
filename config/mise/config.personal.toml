@@ -1,3 +1,5 @@
+[vars]
+
 [tools]
 
 [bootstrap.packages]
@@ -14,3 +16,40 @@
 
 "brew-cask:rustrover" = "latest"
 "brew-cask:webstorm" = "latest"
+
+####
+# pi. Work machine brings its own settings
+####
+
+[dotfile_groups.personal]
+root = "agents/pi"  # relative to settings.dotfiles.root, like the shared groups
+target = "~/.pi/agent"
+exclude = ["/*"]
+
+[dotfile_groups.personal.entries]
+"~/.pi/agent/auth.json/openrouter" = { source = "auth.personal.json", merge = true }  # pi writes /login keys here so must merge
+"~/.pi/agent/settings.json/personal" = { source = "settings.personal.json", merge = true }  # pi writes version info here
+# model routing
+"~/.pi/agent/extensions/routing.ts" = { source = "routing-extension.ts", mode = "symlink" }
+"~/.pi/agent/routing.json" = { source = "routing.json", mode = "symlink" }
+
+[tasks."pi:sync"]
+extends = "sync"
+vars.manager = "pi"
+
+[tasks."pi:install"]
+run = "pi update --extensions"
+depends = ["tools:install"]
+
+[tasks."pi:update"]
+run = "pi update --models"
+depends = ["pi:install"]
+
+[tasks."pi:cleanup"]
+extends = "prune"
+depends = ["pi:install"]
+wait_for = ["pi:update"]
+vars.what = "pi extension"
+vars.installed = """pi list | sed -nE 's/^[[:space:]]+([a-z]+:[^[:space:]]+)$/\\1/p' """
+vars.declared = """jq -r '.packages[]? | if type == "object" then .source else . end' {{ vars._dotfiles }}/agents/pi/settings.personal.json"""
+vars.remove = """pi remove "$1\""""

@@ -42,8 +42,8 @@ Directories are linked whole, so a new file inside one needs no config change. G
 `config/` and every skill in `agents/skills/`, so keep only directories there; `bin/` and `hammerspoon/` are listed by
 name.
 
-`~/.claude/settings.json` and `~/.pi/agent/settings.json` are merged rather than linked, by the `post-dotfiles` hook:
-dotfiles win on conflicts, and settings only the machine has are kept.
+`~/.claude/settings.json` is merged rather than linked, by the `post-dotfiles` hook: dotfiles win on conflicts, and
+settings only the machine has are kept.
 
 ## Package Managers
 

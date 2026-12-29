@@ -1,15 +1,15 @@
 {
   "theme": "dark",
-  "defaultProvider": "claude-code",
-  "defaultModel": "claude-code/claude-opus-5-5",
+  "defaultProvider": "route",
+  "defaultModel": "route/default",
   "defaultThinkingLevel": "medium",
   "enabledModels": [
+    "route/default",
+    "route/cheap",
+    "route/experiment",
     "claude-code/claude-opus-5-5",
     "claude-code/claude-sonnet-5-5",
-    "claude-code/claude-haiku-5-5",
-    "tier/opus",
-    "tier/sonnet",
-    "tier/haiku"
+    "claude-code/claude-haiku-5-5"
   ],
   "packages": [
     "ssh://git@github.com/earendil-works/pi-claude-code",
